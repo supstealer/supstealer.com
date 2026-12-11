@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Supstealer · Coin — 加密合约交易量化统计与分析</title>
+  <meta name="description" content="Supstealer 个人加密资产与币安合约交易量化分析平台：支持 24 小时、周、月、季度多维图表分析，纯本地解析币安历史记录并自动去重合并。" />
+  <meta name="theme-color" content="#ffffff" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=M+PLUS+1:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css?v=2" />
+</head>
+<body>
+  <!-- Custom Light-Mode Moonshot Ring Cursor -->
+  <div id="moon-cursor" class="moon-cursor" aria-hidden="true"></div>
+
+  <!-- Fixed 72px Translucent White Moonshot Navbar -->
+  <header id="navbar" class="navbar">
+    <div class="navbar-inner">
+      <div class="nav-brand-group">
+        <a class="brand" href="#top" data-cursor-hover="true" aria-label="Supstealer Coin 返回顶部">
+          <svg class="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <mask id="coin-nav-mask">
+              <circle cx="16" cy="16" r="13.5" fill="#fff" />
+              <circle cx="21.5" cy="12" r="9.5" fill="#000" />
+            </mask>
+            <g mask="url(#coin-nav-mask)" fill="#0a0a0b">
+              <rect x="0" y="2" width="32" height="3.2" rx="1.6" transform="rotate(14 16 16)" />
+              <rect x="0" y="7.5" width="32" height="3.2" rx="1.6" transform="rotate(14 16 16)" />
+              <rect x="0" y="13" width="32" height="3.2" rx="1.6" transform="rotate(14 16 16)" />
+              <rect x="0" y="18.5" width="32" height="3.2" rx="1.6" transform="rotate(14 16 16)" />
+              <rect x="0" y="24" width="32" height="3.2" rx="1.6" transform="rotate(14 16 16)" />
+            </g>
+            <circle cx="16" cy="16" r="13.5" stroke="rgba(10,10,11,0.18)" stroke-width="0.9" />
+          </svg>
+          <span>Supstealer</span>
+          <span class="brand-sub-pill">Coin</span>
+        </a>
+        <a class="nav-portal-link" href="https://supstealer.com" target="_blank" rel="noopener noreferrer" data-cursor-hover="true">
+          主站 ↗
+        </a>
+      </div>
+
+      <!-- Timeframe Segmented Switcher (24小时 / 周 / 月 / 季度 / 全部) -->
+      <nav class="tf-switcher" id="tf-switcher" role="tablist" aria-label="分析时间维度">
+        <button type="button" class="tf-btn" data-tf="24h" role="tab" aria-selected="false" data-cursor-hover="true">24小时</button>
+        <button type="button" class="tf-btn" data-tf="7d" role="tab" aria-selected="false" data-cursor-hover="true">周</button>
+        <button type="button" class="tf-btn" data-tf="30d" role="tab" aria-selected="false" data-cursor-hover="true">月</button>
+        <button type="button" class="tf-btn is-active" data-tf="90d" role="tab" aria-selected="true" data-cursor-hover="true">季度</button>
+        <button type="button" class="tf-btn" data-tf="all" role="tab" aria-selected="false" data-cursor-hover="true">全部</button>
+      </nav>
+
+      <div class="nav-actions">
+        <button type="button" id="open-upload-btn" class="pill-btn pill-btn--solid" data-cursor-hover="true">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="17 8 12 3 7 8" />
+            <line x1="12" y1="3" x2="12" y2="15" />
+          </svg>
+          <span>上传币安记录</span>
+          <span class="kbd-chip kbd-chip--dark">U</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top" class="page-main">
+    <!-- Daylight Optical Crystal Hero Banner -->
+    <section class="hero" aria-label="账户表现概览">
+      <div class="eclipse-stage" aria-hidden="true">
+        <canvas id="eclipse-canvas"></canvas>
+      </div>
+
+      <div class="container hero-content">
+        <div class="hero-status-row">
+          <span class="status-pill" id="dataset-status-pill">
+            <span class="status-dot"></span>
+            <span id="dataset-status-text">正在加载币安合约历史数据...</span>
+          </span>
+          <span class="status-pill status-pill--muted" id="dataset-anchor-pill">
+            UTC+8 · 本地安全计算
+          </span>
+        </div>
+
+        <div class="hero-headline-row">
+          <div class="hero-title-block">
+            <p class="hero-eyebrow" id="hero-window-label">季度复盘 · 近一季度 90D</p>
+            <h1 class="hero-pnl-display" id="hero-pnl-value">—</h1>
+            <p class="hero-subline" id="hero-subline">
+              毛盈亏 <strong id="hero-gross-val">—</strong> · 手续费 <strong id="hero-fee-val">—</strong> · 涉及 <strong id="hero-sym-count">—</strong> 个币种
+            </p>
+          </div>
+
+          <!-- Period Stepper & Filter Control Dock -->
+          <div class="control-dock">
+            <div class="control-group">
+              <span class="control-label">时间窗口</span>
+              <div class="period-stepper">
+                <button type="button" id="period-prev-btn" class="stepper-btn" title="上一时段" aria-label="上一时段" data-cursor-hover="true">‹</button>
+                <select id="period-select" class="control-select" aria-label="选择具体统计区间" data-cursor-hover="true"></select>
+                <button type="button" id="period-next-btn" class="stepper-btn" title="下一时段" aria-label="下一时段" data-cursor-hover="true">›</button>
+              </div>
+            </div>
+
+            <div class="control-group">
+              <span class="control-label">币种筛选</span>
+              <select id="symbol-select" class="control-select control-select--sym" aria-label="按币种筛选" data-cursor-hover="true">
+                <option value="">全部币种</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mobile Timeframe Switcher (shown on narrow screens) -->
+        <div class="tf-switcher tf-switcher--mobile" id="tf-switcher-mobile" role="tablist" aria-label="移动端时间维度">
+          <button type="button" class="tf-btn" data-tf="24h" role="tab">24小时</button>
+          <button type="button" class="tf-btn" data-tf="7d" role="tab">周</button>
+          <button type="button" class="tf-btn" data-tf="30d" role="tab">月</button>
+          <button type="button" class="tf-btn is-active" data-tf="90d" role="tab">季度</button>
+          <button type="button" class="tf-btn" data-tf="all" role="tab">全部</button>
+        </div>
+
+        <!-- Active Filter Chips + Auto Quant Insight Strip -->
+        <div class="insight-strip" id="insight-strip">
+          <div class="active-filters" id="active-filters"></div>
+          <div class="insight-pills" id="insight-pills"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 1: Executive 5-KPI Strip -->
+    <section class="container section-tight" aria-label="核心量化指标">
+      <div class="kpi-grid">
+        <article class="kpi-card">
+          <div class="kpi-head">
+            <span class="kpi-label">净盈亏</span>
+            <span class="kpi-tag" id="kpi-pnl-tag">含费净值</span>
+          </div>
+          <div class="kpi-value mono" id="kpi-net-pnl">—</div>
+          <div class="kpi-meta" id="kpi-net-sub">毛利润 — · 费用 —</div>
+        </article>
+
+        <article class="kpi-card">
+          <div class="kpi-head">
+            <span class="kpi-label">平仓胜率</span>
+            <span class="kpi-tag">按订单聚合</span>
+          </div>
+          <div class="kpi-value mono" id="kpi-win-rate">—</div>
+          <div class="kpi-bar-track" aria-hidden="true">
+            <div class="kpi-bar-win" id="kpi-win-bar" style="width: 50%"></div>
+          </div>
+          <div class="kpi-meta" id="kpi-win-sub">胜 — / 负 — (共 — 笔平仓)</div>
+        </article>
+
+        <article class="kpi-card">
+          <div class="kpi-head">
+            <span class="kpi-label">盈亏比</span>
+            <span class="kpi-tag" id="kpi-exp-tag">期望值 —</span>
+          </div>
+          <div class="kpi-value mono" id="kpi-pf">—</div>
+          <div class="kpi-meta" id="kpi-pf-sub">均盈 — / 均亏 —</div>
+        </article>
+
+        <article class="kpi-card">
+          <div class="kpi-head">
+            <span class="kpi-label">最大回撤</span>
+            <span class="kpi-tag" id="kpi-streak-tag">连胜 — / 连亏 —</span>
+          </div>
+          <div class="kpi-value mono is-neg" id="kpi-dd">—</div>
+          <div class="kpi-meta" id="kpi-dd-sub">活跃交易日 — 天 (盈利 — 天)</div>
+        </article>
+
+        <article class="kpi-card">
+          <div class="kpi-head">
+            <span class="kpi-label">成交规模</span>
+            <span class="kpi-tag" id="kpi-maker-tag">Maker —%</span>
+          </div>
+          <div class="kpi-value mono" id="kpi-volume">—</div>
+          <div class="kpi-meta" id="kpi-vol-sub">综合费率 — bps · — 笔成交</div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Section 2: Primary Hero Chart — Equity Curve & Underwater Drawdown -->
+    <section class="container section-block" aria-label="累计净值曲线">
+      <div class="chart-card chart-card--hero">
+        <div class="chart-card-head">
+          <div>
+            <h2 class="chart-title">累计净值曲线与水下回撤</h2>
+            <p class="chart-subtitle" id="equity-subtitle">按成交时间严格正序累计 · 支持滚轮缩放与毛/净盈亏叠图对比</p>
+          </div>
+          <div class="chart-head-right">
+            <div class="seg-toggle" data-chart-toggle="equity" role="group" aria-label="净值曲线模式">
+              <button type="button" class="seg-btn is-active" data-mode="net" data-cursor-hover="true">净盈亏曲线</button>
+              <button type="button" class="seg-btn" data-mode="compare" data-cursor-hover="true">毛利润 vs 净盈亏</button>
+            </div>
+          </div>
+        </div>
+        <div id="chart-equity" class="chart-canvas chart-canvas--hero"></div>
+      </div>
+    </section>
+
+    <!-- Section 3: Period PnL Dynamics (7 cols) + Sector / Long-Short Attribution (5 cols) -->
+    <section class="container section-block" aria-label="分时段与归因分析">
+      <div class="grid-12">
+        <div class="chart-card col-7">
+          <div class="chart-card-head">
+            <div>
+              <h2 class="chart-title" id="period-chart-title">分时段净盈亏与成交量</h2>
+              <p class="chart-subtitle" id="period-chart-sub">随 24H / 周 / 月 / 季度自动切换逐小时、逐日、逐周粒度</p>
+            </div>
+            <span class="chart-badge mono" id="period-granularity-badge">逐周</span>
+          </div>
+          <div id="chart-period" class="chart-canvas chart-canvas--md"></div>
+        </div>
+
+        <div class="chart-card col-5">
+          <div class="chart-card-head">
+            <div>
+              <h2 class="chart-title">赛道板块与多空归因</h2>
+              <p class="chart-subtitle" id="attribution-subtitle">点击板块柱状图可联动筛选整个仪表盘</p>
+            </div>
+            <div class="seg-toggle" data-chart-toggle="attribution" role="group" aria-label="归因视角">
+              <button type="button" class="seg-btn is-active" data-mode="sector" data-cursor-hover="true">板块</button>
+              <button type="button" class="seg-btn" data-mode="bias" data-cursor-hover="true">多空</button>
+            </div>
+          </div>
+          <div id="chart-attribution" class="chart-canvas chart-canvas--md"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Symbol PnL Diverging Bar (6 cols) + 24H Intraday Profile (6 cols) -->
+    <section class="container section-block" aria-label="币种表现与24小时时段画像">
+      <div class="grid-12">
+        <div class="chart-card col-6">
+          <div class="chart-card-head">
+            <div>
+              <h2 class="chart-title">币种表现龙虎榜</h2>
+              <p class="chart-subtitle">点击任意币种柱条，立即联动聚焦该标的全部图表</p>
+            </div>
+            <div class="seg-toggle" data-chart-toggle="symbols" role="group" aria-label="币种排序维度">
+              <button type="button" class="seg-btn is-active" data-mode="pnl" data-cursor-hover="true">净盈亏</button>
+              <button type="button" class="seg-btn" data-mode="vol" data-cursor-hover="true">成交额</button>
+              <button type="button" class="seg-btn" data-mode="fee" data-cursor-hover="true">手续费</button>
+            </div>
+          </div>
+          <div id="chart-symbols" class="chart-canvas chart-canvas--lg"></div>
+        </div>
+
+        <div class="chart-card col-6">
+          <div class="chart-card-head">
+            <div>
+              <h2 class="chart-title">24 小时时段盈亏画像 (UTC+8)</h2>
+              <p class="chart-subtitle" id="hourly-subtitle">识别你的高胜率黄金时段与疲劳回撤时段</p>
+            </div>
+            <span class="chart-badge mono" id="hourly-badge">00:00 — 23:59</span>
+          </div>
+          <div id="chart-hourly" class="chart-canvas chart-canvas--lg"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 5: Trading Calendar Daily PnL Heatmap -->
+    <section class="container section-block" aria-label="交易日历热力矩阵">
+      <div class="chart-card">
+        <div class="chart-card-head">
+          <div>
+            <h2 class="chart-title">每日盈亏交易日历热力图</h2>
+            <p class="chart-subtitle">点击日历中任意有交易的日期，直接钻取该日 24 小时逐时复盘</p>
+          </div>
+          <span class="chart-badge mono" id="calendar-summary-badge">—</span>
+        </div>
+        <div id="chart-calendar" class="chart-canvas chart-canvas--calendar"></div>
+      </div>
+    </section>
+
+    <!-- Section 6: Fee Friction & Maker/Taker (6 cols) + Order PnL Histogram (6 cols) -->
+    <section class="container section-block" aria-label="手续费摩擦与盈亏分布">
+      <div class="grid-12">
+        <div class="chart-card col-6">
+          <div class="chart-card-head">
+            <div>
+              <h2 class="chart-title">手续费摩擦与 Maker/Taker 结构</h2>
+              <p class="chart-subtitle" id="fee-diag-sub">累计手续费走势与限价挂单 (Maker) 占比诊断</p>
+            </div>
+            <span class="chart-badge chart-badge--amber mono" id="fee-total-badge">—</span>
+          </div>
+          <div id="chart-fees" class="chart-canvas chart-canvas--sm"></div>
+          <div class="chart-callout" id="fee-callout"></div>
+        </div>
+
+        <div class="chart-card col-6">
+          <div class="chart-card-head">
+            <div>
+              <h2 class="chart-title">单笔平仓盈亏分布直方图</h2>
+              <p class="chart-subtitle">按订单编号聚合后的真实单笔盈亏分布与尾部极值</p>
+            </div>
+            <span class="chart-badge mono" id="hist-count-badge">—</span>
+          </div>
+          <div id="chart-histogram" class="chart-canvas chart-canvas--sm"></div>
+          <div class="chart-callout chart-callout--split" id="extremes-callout"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 7: Compact Searchable Order & Fill Ledger -->
+    <section class="container section-block" aria-label="交易明细账本">
+      <div class="chart-card ledger-card">
+        <div class="ledger-head">
+          <div>
+            <h2 class="chart-title">交易明细账本</h2>
+            <p class="chart-subtitle">支持按平仓订单聚合复盘或核对原始币安逐笔成交记录</p>
+          </div>
+
+          <div class="ledger-controls">
+            <div class="seg-toggle" id="ledger-tab-toggle" role="tablist">
+              <button type="button" class="seg-btn is-active" data-ledger-tab="orders" role="tab" data-cursor-hover="true">平仓订单</button>
+              <button type="button" class="seg-btn" data-ledger-tab="fills" role="tab" data-cursor-hover="true">原始成交</button>
+            </div>
+
+            <div class="seg-toggle" id="ledger-outcome-toggle" role="group">
+              <button type="button" class="seg-btn is-active" data-outcome="all" data-cursor-hover="true">全部</button>
+              <button type="button" class="seg-btn" data-outcome="win" data-cursor-hover="true">盈利</button>
+              <button type="button" class="seg-btn" data-outcome="loss" data-cursor-hover="true">亏损</button>
+            </div>
+
+            <input
+              type="search"
+              id="ledger-search"
+              class="ledger-search"
+              placeholder="搜索币种 / 订单号..."
+              aria-label="搜索交易明细"
+            />
+
+            <button type="button" id="export-csv-btn" class="pill-btn pill-btn--sm" data-cursor-hover="true">导出 CSV</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="ledger-table" id="ledger-table">
+            <thead id="ledger-thead"></thead>
+            <tbody id="ledger-tbody"></tbody>
+          </table>
+        </div>
+
+        <div class="ledger-footer">
+          <span class="ledger-info mono" id="ledger-info">—</span>
+          <div class="ledger-pager">
+            <button type="button" id="pager-prev" class="pill-btn pill-btn--sm" data-cursor-hover="true">上一页</button>
+            <span class="mono pager-num" id="pager-num">1 / 1</span>
+            <button type="button" id="pager-next" class="pill-btn pill-btn--sm" data-cursor-hover="true">下一页</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Daylight Moonshot Horizon Footer -->
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div class="footer-left">
+        <div class="footer-brand">
+          <strong>Supstealer · Coin</strong>
+          <span class="footer-sep">·</span>
+          <span>纯前端本地计算 · 交易文件仅存于浏览器 IndexedDB</span>
+        </div>
+        <p class="footer-meta">
+          支持随时导入最新币安合约/现货 `.xlsx` / `.csv` 历史记录并按交易 ID 自动去重增量合并。
+        </p>
+      </div>
+      <div class="footer-links">
+        <a href="https://supstealer.com" target="_blank" rel="noopener noreferrer" data-cursor-hover="true">主站导航</a>
+        <a href="https://start.supstealer.com" target="_blank" rel="noopener noreferrer" data-cursor-hover="true">Start 起始页</a>
+        <button type="button" id="footer-upload-btn" class="footer-link-btn" data-cursor-hover="true">数据管理 / 备份</button>
+        <button type="button" id="cursor-toggle-btn" class="footer-link-btn" data-cursor-hover="true">关闭光环光标</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Binance History Upload & Archive Management Modal -->
+  <div id="upload-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="upload-modal-title" hidden>
+    <div class="modal-panel">
+      <div class="modal-header">
+        <div>
+          <h2 id="upload-modal-title" class="modal-title">上传币安交易历史 &amp; 数据管理</h2>
+          <p class="modal-sub">支持拖拽或选择多个币安导出的 `.xlsx`、`.xls`、`.csv` 或本站 `.json` 备份文件</p>
+        </div>
+        <button type="button" id="close-upload-btn" class="icon-close-btn" aria-label="关闭弹窗" data-cursor-hover="true">✕</button>
+      </div>
+
+      <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="点击或拖拽上传币安文件" data-cursor-hover="true">
+        <input id="file-input" type="file" accept=".xlsx,.xls,.csv,.json" multiple hidden />
+        <div class="dropzone-icon">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="17 8 12 3 7 8" />
+            <line x1="12" y1="3" x2="12" y2="15" />
+          </svg>
+        </div>
+        <p class="dropzone-title">将币安「合约交易历史记录」文件拖放至此，或点击选择</p>
+        <p class="dropzone-hint">自动识别中英文表头 · 自动按交易 ID 去重 · 零数据上传服务器</p>
+      </div>
+
+      <!-- Live Parse Preview Box -->
+      <div id="import-preview" class="import-preview" hidden>
+        <div class="preview-summary" id="preview-summary"></div>
+        <div class="preview-options">
+          <label class="radio-pill" data-cursor-hover="true">
+            <input type="radio" name="import-mode" value="merge" checked />
+            <span>智能增量合并（推荐 · 自动去重）</span>
+          </label>
+          <label class="radio-pill" data-cursor-hover="true">
+            <input type="radio" name="import-mode" value="replace" />
+            <span>覆盖当前全部数据</span>
+          </label>
+        </div>
+        <div class="preview-actions">
+          <button type="button" id="cancel-preview-btn" class="pill-btn pill-btn--sm" data-cursor-hover="true">取消</button>
+          <button type="button" id="confirm-import-btn" class="pill-btn pill-btn--solid pill-btn--sm" data-cursor-hover="true">确认导入并刷新图表</button>
+        </div>
+      </div>
+
+      <div id="import-error" class="import-error" hidden></div>
+
+      <!-- Current Archive Info & Backup Actions -->
+      <div class="archive-box">
+        <div class="archive-head">
+          <span class="archive-title">当前本地数据集状态</span>
+          <span class="mono archive-count" id="archive-count">—</span>
+        </div>
+        <ul class="archive-files" id="archive-files"></ul>
+        <div class="archive-actions">
+          <button type="button" id="export-json-btn" class="pill-btn pill-btn--sm" data-cursor-hover="true">导出 JSON 备份</button>
+          <button type="button" id="reset-initial-btn" class="pill-btn pill-btn--sm pill-btn--danger" data-cursor-hover="true">恢复默认内置数据</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Self-Hosted Vendor Libraries (Zero External CDN Failure) -->
+  <script src="/vendor/echarts.min.js"></script>
+  <script src="/vendor/xlsx.full.min.js"></script>
+
+  <!-- App Modules -->
+  <script src="/eclipse-light.js?v=2"></script>
+  <script src="/parser.js?v=2"></script>
+  <script src="/analytics.js?v=2"></script>
+  <script src="/charts.js?v=2"></script>
+  <script src="/app.js?v=2"></script>
+</body>
+</html>
