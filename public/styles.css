@@ -349,12 +349,45 @@ select {
 }
 
 .hero-tagline {
-  font-size: 20px;
-  font-weight: 400;
+  font-size: clamp(23px, 2.6vw, 30px);
+  font-weight: 500;
   letter-spacing: 0.04em;
-  color: rgba(255, 255, 255, 0.82);
+  color: #ffffff;
   text-align: center;
   margin-bottom: 34px;
+}
+
+.hero-typing {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.typing-text {
+  white-space: pre;
+}
+
+.typing-caret {
+  display: inline-block;
+  width: 2px;
+  height: 1.05em;
+  margin-left: 5px;
+  border-radius: 2px;
+  background: #ffffff;
+  box-shadow: 0 0 12px rgba(255, 255, 255, 0.78);
+  animation: typingCaretBlink 0.95s ease-in-out infinite;
+}
+
+@keyframes typingCaretBlink {
+  0%, 45% {
+    opacity: 1;
+  }
+  55%, 100% {
+    opacity: 0.22;
+  }
 }
 
 /* Moonshot Signature Command / Search Box */
@@ -941,9 +974,9 @@ select {
   margin-bottom: 28px;
 }
 
-/* 3D Tilted Floating Glass/Charcoal Deck (homage to Moonshot K3.1 Showcase UI) */
+/* Floating Glass/Charcoal Deck — subtly angled at rest, glides flat on hover for crisp clicking */
 .showcase-right {
-  perspective: 1100px;
+  perspective: 1200px;
   position: relative;
 }
 
@@ -953,23 +986,27 @@ select {
   background: radial-gradient(circle at 52% 45%, rgba(255, 255, 255, 0.11), transparent 70%);
   filter: blur(42px);
   pointer-events: none;
+  z-index: 0;
 }
 
 .showcase-panel {
   position: relative;
-  background: linear-gradient(155deg, rgba(24, 24, 24, 0.92) 0%, rgba(10, 10, 10, 0.96) 100%);
+  z-index: 2;
+  background: linear-gradient(155deg, rgba(24, 24, 24, 0.94) 0%, rgba(10, 10, 10, 0.98) 100%);
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 22px;
   padding: 20px;
-  transform: rotateY(-9deg) rotateX(4deg);
-  transform-style: preserve-3d;
-  transition: transform 0.55s var(--ease-out-expo), border-color 0.3s ease;
-  box-shadow: -24px 30px 70px rgba(0, 0, 0, 0.85),
+  transform: rotateY(-5deg) rotateX(2deg);
+  transition: transform 0.34s var(--ease-out-expo), border-color 0.25s ease, box-shadow 0.34s ease;
+  box-shadow: -20px 26px 64px rgba(0, 0, 0, 0.85),
     0 1px 0 rgba(255, 255, 255, 0.14) inset;
 }
 
 .showcase-right:hover .showcase-panel {
-  border-color: rgba(255, 255, 255, 0.25);
+  transform: rotateY(0deg) rotateX(0deg);
+  border-color: rgba(255, 255, 255, 0.28);
+  box-shadow: 0 28px 72px rgba(0, 0, 0, 0.9),
+    0 1px 0 rgba(255, 255, 255, 0.18) inset;
 }
 
 .panel-topbar {
@@ -1007,33 +1044,99 @@ select {
 }
 
 .panel-item {
+  --mx: 50%;
+  --my: 50%;
+  position: relative;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   padding: 14px 16px;
   border-radius: 13px;
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  background: rgba(255, 255, 255, 0.025);
-  transition: background-color 0.25s ease, border-color 0.25s ease, transform 0.25s var(--ease-out-expo);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.03);
+  cursor: pointer;
+  z-index: 2;
+  transition: background-color 0.24s ease,
+    border-color 0.24s ease,
+    transform 0.32s var(--ease-out-expo),
+    box-shadow 0.32s var(--ease-out-expo);
+}
+
+.panel-item::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(190px circle at var(--mx) var(--my), rgba(255, 255, 255, 0.13), transparent 68%);
+  opacity: 0;
+  transition: opacity 0.28s ease;
+  pointer-events: none;
+}
+
+.panel-item:hover::before {
+  opacity: 1;
 }
 
 .panel-item:hover {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.28);
-  transform: translateY(-2px);
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.42);
+  transform: translateY(-4px) scale(1.016);
+  box-shadow: 0 14px 28px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.08) inset;
+}
+
+.panel-item:active {
+  transform: translateY(-1px) scale(0.99);
 }
 
 .panel-item-head {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
 }
 
+.panel-item-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.panel-item-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.06);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  overflow: hidden;
+  transition: border-color 0.25s ease, transform 0.3s var(--ease-out-expo);
+}
+
+.panel-item:hover .panel-item-icon {
+  border-color: rgba(255, 255, 255, 0.32);
+  transform: scale(1.06);
+}
+
 .panel-item-name {
   font-size: 14.5px;
   font-weight: 550;
   color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.panel-item-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
 }
 
 .panel-item-tag {
@@ -1043,13 +1146,40 @@ select {
   border-radius: 99px;
   border: 1px solid rgba(255, 255, 255, 0.14);
   color: rgba(255, 255, 255, 0.65);
+  transition: border-color 0.24s ease, color 0.24s ease, background-color 0.24s ease;
+}
+
+.panel-item:hover .panel-item-tag {
+  border-color: rgba(255, 255, 255, 0.36);
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.panel-item-arrow {
+  color: rgba(255, 255, 255, 0.4);
+  opacity: 0;
+  transform: translate(-4px, 4px);
+  transition: opacity 0.24s ease, transform 0.28s var(--ease-out-expo), color 0.24s ease;
+}
+
+.panel-item:hover .panel-item-arrow {
+  opacity: 1;
+  color: #ffffff;
+  transform: translate(0, 0);
 }
 
 .panel-item-sub {
-  margin-top: 6px;
+  position: relative;
+  z-index: 1;
+  margin-top: 8px;
   font-size: 12px;
   color: var(--text-secondary);
   line-height: 1.45;
+  transition: color 0.24s ease;
+}
+
+.panel-item:hover .panel-item-sub {
+  color: rgba(255, 255, 255, 0.84);
 }
 
 /* ==========================================================================
@@ -1130,23 +1260,64 @@ select {
 }
 
 .bm-icon {
-  width: 36px;
-  height: 36px;
+  width: 38px;
+  height: 38px;
   border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.065);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08) inset;
   display: flex;
   align-items: center;
   justify-content: center;
   color: rgba(255, 255, 255, 0.88);
   flex-shrink: 0;
+  overflow: hidden;
   transition: border-color 0.25s ease, background-color 0.25s ease, transform 0.3s var(--ease-out-expo);
 }
 
 .bm-card:hover .bm-icon {
-  border-color: rgba(255, 255, 255, 0.34);
-  background: rgba(255, 255, 255, 0.09);
-  transform: scale(1.04);
+  border-color: rgba(255, 255, 255, 0.36);
+  background: rgba(255, 255, 255, 0.11);
+  transform: scale(1.06);
+}
+
+.site-favicon {
+  display: block;
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  border-radius: 5px;
+  flex-shrink: 0;
+}
+
+.panel-item-icon .site-favicon {
+  width: 15px;
+  height: 15px;
+  border-radius: 3px;
+}
+
+.suggestion-icon .site-favicon {
+  width: 17px;
+  height: 17px;
+  border-radius: 4px;
+}
+
+.site-favicon--invert {
+  filter: invert(1) brightness(1.08);
+}
+
+.site-favicon-fallback {
+  display: none;
+  align-items: center;
+  justify-content: center;
+}
+
+.is-fallback .site-favicon {
+  display: none;
+}
+
+.is-fallback .site-favicon-fallback {
+  display: inline-flex;
 }
 
 .bm-card-actions {

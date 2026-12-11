@@ -6,12 +6,12 @@ Personal web presence for **supstealer.com**, deployed on Cloudflare Workers & C
 
 ### 1. Main Navigation Portal (`https://supstealer.com`)
 - **Path**: `public/`, `src/worker.js`, `cloudflare.config.ts`
-- **Style**: Moonshot AI–inspired pure-obsidian (`#000000`) dark navigation portal.
+- **Style**: Minimalist pure-obsidian (`#000000`) dark navigation portal (`supstealer`).
 - **Highlights**:
-  - Real-time WebGL GLSL optical eclipse refraction lens hero with chromatic dispersion marquee (`public/eclipse.js`).
-  - Interactive command & multi-engine search box (`站内直达`, `Google`, `Kimi`, `Bing`, `GitHub`, `Perplexity`) with live fuzzy bookmark suggestions and direct URL launch.
-  - Connected Cloudflare spaces (`start.supstealer.com`, `jp.supstealer.com`, `jp-sync.supstealer.com`, `lecture-2-0.pages.dev`).
-  - 3-slide vertical progress showcase with 3D perspective tilt panel, 46 curated bookmarks across 6 categories, favorites/custom CRUD (`localStorage`), JSON import/export, 3 interactive Canvas widgets, and lunar horizon glow footer.
+  - Real-time WebGL GLSL translucent organic 3D Worm optical refraction lens hero (inspired by *Worm Motion Study*) over scrolling `supstealer` typography, with cosmic `+` stars, seamless prismatic dispersion flares, and orbiting ASCII glyphs (`public/eclipse.js`).
+  - Centered typewriter hero greeting (`你好，Hello！`) and interactive multi-engine command search box (`站内直达`, `Google`, `千问`, `Bing`, `GitHub`, `Perplexity`).
+  - Connected Cloudflare spaces (`coin`, `不背日语`, `start`, `lec2.0`).
+  - Interactive 3-slide vertical progress showcase with smooth-flattening hover cards and spotlight glow, 45 curated bookmarks across 6 categories with crawled real website favicons (`public/favicons/`) + Cloudflare Worker `/api/favicon` dynamic proxy for custom links, favorites/custom CRUD (`localStorage`), JSON import/export, 3 interactive Canvas widgets, and lunar horizon glow footer.
 - **Local preview**:
   ```bash
   npm run dev

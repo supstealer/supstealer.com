@@ -13,12 +13,20 @@
     CURSOR: "sup_nav_cursor_v1",
   };
 
+  const rawEngine = localStorage.getItem(STORAGE_KEYS.ENGINE) || "local";
+  const initialEngine = rawEngine === "kimi" ? "qwen" : rawEngine;
+
+  const rawFavs = safeJsonParse(localStorage.getItem(STORAGE_KEYS.FAVS), ["b-coin", "b-qwen", "b-github", "b-recent"]);
+  const migratedFavs = rawFavs
+    .map((id) => (id === "b-kimi" ? "b-qwen" : id))
+    .filter((id) => id !== "b-jpsync" && id !== "b-moonshot-api");
+
   const state = {
-    engineId: localStorage.getItem(STORAGE_KEYS.ENGINE) || "local",
+    engineId: initialEngine,
     category: "all",
     query: "",
     selectedSuggestion: 0,
-    favs: new Set(safeJsonParse(localStorage.getItem(STORAGE_KEYS.FAVS), ["b-start", "b-kimi", "b-github", "b-recent"])),
+    favs: new Set(migratedFavs),
     customBookmarks: safeJsonParse(localStorage.getItem(STORAGE_KEYS.CUSTOM), []),
     recent: safeJsonParse(localStorage.getItem(STORAGE_KEYS.RECENT), []),
     showcaseIndex: 0,
@@ -132,6 +140,98 @@
   function iconSvg(name, size = 18) {
     const inner = ICONS[name] || ICONS.link;
     return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
+  }
+
+  /* ------------------------------------------------------------------------
+     Real Website Favicon Renderer (Local Crawled Icons + Worker Proxy Fallback)
+     ------------------------------------------------------------------------ */
+  const invertLogoSet = new Set(window.SUP_DATA.invertLogoHosts || []);
+
+  function getFaviconUrl(siteUrl) {
+    const host = getHost(siteUrl);
+    if (!host || !host.includes(".")) return "";
+    const map = window.SUP_DATA.favicons || {};
+    if (map[host]) return map[host];
+    return `/api/favicon?domain=${encodeURIComponent(host)}`;
+  }
+
+  function siteIconHtml(siteUrl, fallbackIcon = "link", size = 20) {
+    const host = getHost(siteUrl);
+    const favUrl = getFaviconUrl(siteUrl);
+    const fallbackSvg = iconSvg(fallbackIcon, Math.max(14, size - 3));
+    if (!favUrl) {
+      return fallbackSvg;
+    }
+    const invertCls = invertLogoSet.has(host) ? " site-favicon--invert" : "";
+    return `<img class="site-favicon${invertCls}" src="${escapeHtml(favUrl)}" alt="" width="${size}" height="${size}" loading="lazy" decoding="async" /><span class="site-favicon-fallback" aria-hidden="true">${fallbackSvg}</span>`;
+  }
+
+  // Global capture listener for graceful image fallback -> crisp monochrome SVG
+  document.addEventListener(
+    "error",
+    (e) => {
+      const target = e.target;
+      if (target && target.tagName === "IMG" && target.classList.contains("site-favicon")) {
+        target.parentElement?.classList.add("is-fallback");
+      }
+    },
+    true
+  );
+
+  /* ------------------------------------------------------------------------
+     Hero Centered Typewriter Effect ("你好，Hello！")
+     ------------------------------------------------------------------------ */
+  function initHeroTypewriter() {
+    const wrap = document.getElementById("hero-typing");
+    const textEl = document.getElementById("hero-typing-text");
+    if (!wrap || !textEl) return;
+
+    const PHRASE = "你好，Hello！";
+    const chars = Array.from(PHRASE);
+    const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce) {
+      textEl.textContent = PHRASE;
+      return;
+    }
+
+    let timer = null;
+    let index = 0;
+    let deleting = false;
+
+    function tick() {
+      if (!deleting) {
+        index++;
+        textEl.textContent = chars.slice(0, index).join("");
+        if (index >= chars.length) {
+          deleting = true;
+          timer = setTimeout(tick, 7500);
+          return;
+        }
+        const ch = chars[index - 1];
+        const delay = ch === "，" ? 240 : /[\u4e00-\u9fa5]/.test(ch) ? 130 : 88;
+        timer = setTimeout(tick, delay);
+      } else {
+        index--;
+        textEl.textContent = chars.slice(0, index).join("");
+        if (index <= 0) {
+          deleting = false;
+          timer = setTimeout(tick, 320);
+          return;
+        }
+        timer = setTimeout(tick, 48);
+      }
+    }
+
+    function restart() {
+      clearTimeout(timer);
+      index = 0;
+      deleting = false;
+      textEl.textContent = "";
+      timer = setTimeout(tick, 80);
+    }
+
+    wrap.addEventListener("click", restart);
+    restart();
   }
 
   /* ------------------------------------------------------------------------
@@ -387,7 +487,7 @@
              href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer"
              data-sugg-idx="${i}" data-sugg-name="${escapeHtml(item.name)}" data-cursor-hover="true">
             <span class="suggestion-left">
-              <span class="suggestion-icon">${iconSvg(item.icon, 15)}</span>
+              <span class="suggestion-icon">${item.type === "bm" ? siteIconHtml(item.url, item.icon, 18) : iconSvg(item.icon, 15)}</span>
               <span class="suggestion-meta">
                 <div class="suggestion-title">${escapeHtml(item.name)}</div>
                 <div class="suggestion-sub">${escapeHtml(item.sub)}</div>
@@ -564,6 +664,23 @@
 
     if (!indWrap || !panelList) return;
 
+    function scheduleShowcaseAdvance() {
+      clearTimeout(state.showcaseTimer);
+      const activeFill = indWrap.querySelector(".indicator-btn.is-active .indicator-fill");
+      if (activeFill) {
+        activeFill.classList.remove("is-running");
+        void activeFill.offsetHeight;
+        if (!state.showcasePaused) {
+          requestAnimationFrame(() => activeFill.classList.add("is-running"));
+        }
+      }
+      if (!state.showcasePaused) {
+        state.showcaseTimer = setTimeout(() => {
+          renderSlide((state.showcaseIndex + 1) % slides.length);
+        }, 6000);
+      }
+    }
+
     function renderSlide(idx) {
       state.showcaseIndex = idx;
       const slide = slides[idx];
@@ -577,14 +694,6 @@
         )
         .join("");
 
-      // Trigger linear 6s height fill on next frame
-      requestAnimationFrame(() => {
-        const activeFill = indWrap.querySelector(".indicator-btn.is-active .indicator-fill");
-        if (activeFill && !state.showcasePaused) {
-          activeFill.classList.add("is-running");
-        }
-      });
-
       badgeEl.textContent = slide.badge;
       headingEl.textContent = slide.title;
       descEl.textContent = slide.desc;
@@ -597,20 +706,21 @@
           <a class="panel-item" href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer"
              data-visit-name="${escapeHtml(item.name)}" data-cursor-hover="true">
             <div class="panel-item-head">
-              <span class="panel-item-name">${escapeHtml(item.name)}</span>
-              <span class="panel-item-tag">${escapeHtml(item.tag)}</span>
+              <span class="panel-item-brand">
+                <span class="panel-item-icon">${siteIconHtml(item.url, "link", 16)}</span>
+                <span class="panel-item-name">${escapeHtml(item.name)}</span>
+              </span>
+              <span class="panel-item-meta">
+                <span class="panel-item-tag">${escapeHtml(item.tag)}</span>
+                <svg class="panel-item-arrow" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg>
+              </span>
             </div>
             <div class="panel-item-sub">${escapeHtml(item.sub)}</div>
           </a>`
         )
         .join("");
 
-      clearTimeout(state.showcaseTimer);
-      if (!state.showcasePaused) {
-        state.showcaseTimer = setTimeout(() => {
-          renderSlide((state.showcaseIndex + 1) % slides.length);
-        }, 6000);
-      }
+      scheduleShowcaseAdvance();
     }
 
     indWrap.addEventListener("click", (e) => {
@@ -629,37 +739,32 @@
       }
     });
 
+    // Mouse-tracked spotlight on each right-panel card
+    panelList.addEventListener("pointermove", (e) => {
+      const item = e.target.closest(".panel-item");
+      if (!item) return;
+      const r = item.getBoundingClientRect();
+      item.style.setProperty("--mx", `${e.clientX - r.left}px`);
+      item.style.setProperty("--my", `${e.clientY - r.top}px`);
+    });
+
     panelList.addEventListener("click", (e) => {
       const a = e.target.closest(".panel-item");
       if (!a) return;
       recordVisit({ name: a.dataset.visitName, url: a.getAttribute("href") });
     });
 
-    // Pause auto-advance while user interacts with showcase
+    // Pause auto-advance while user hovers; resume timer on mouseleave WITHOUT rebuilding DOM
     stageEl.addEventListener("mouseenter", () => {
       state.showcasePaused = true;
       clearTimeout(state.showcaseTimer);
+      const activeFill = indWrap.querySelector(".indicator-btn.is-active .indicator-fill");
+      if (activeFill) activeFill.classList.remove("is-running");
     });
     stageEl.addEventListener("mouseleave", () => {
       state.showcasePaused = false;
-      renderSlide(state.showcaseIndex);
+      scheduleShowcaseAdvance();
     });
-
-    // Subtle 3D perspective tilt on right panel
-    const rightWrap = document.getElementById("showcase-right");
-    if (rightWrap && panelEl) {
-      rightWrap.addEventListener("pointermove", (e) => {
-        if (window.innerWidth <= 1060) return;
-        const r = rightWrap.getBoundingClientRect();
-        const nx = ((e.clientX - r.left) / r.width - 0.5) * 2;
-        const ny = ((e.clientY - r.top) / r.height - 0.5) * 2;
-        panelEl.style.transform = `rotateY(${(-9 + nx * 6).toFixed(2)}deg) rotateX(${(4 - ny * 5).toFixed(2)}deg)`;
-      });
-      rightWrap.addEventListener("pointerleave", () => {
-        if (window.innerWidth <= 1060) return;
-        panelEl.style.transform = "rotateY(-9deg) rotateX(4deg)";
-      });
-    }
 
     renderSlide(0);
   }
@@ -730,7 +835,7 @@
         return `
         <article class="bm-card" data-id="${escapeHtml(bm.id)}" style="transition-delay:${Math.min(i, 11) * 32}ms">
           <div class="bm-top">
-            <div class="bm-icon">${iconSvg(bm.icon || "link", 17)}</div>
+            <div class="bm-icon">${siteIconHtml(bm.url, bm.icon || "link", 22)}</div>
             <div class="bm-card-actions">
               ${
                 bm.isCustom
@@ -963,7 +1068,7 @@
     const resetBtn = document.getElementById("reset-config-btn");
     if (resetBtn) {
       resetBtn.addEventListener("click", () => {
-        state.favs = new Set(["b-start", "b-kimi", "b-github", "b-recent"]);
+        state.favs = new Set(["b-coin", "b-qwen", "b-github", "b-recent"]);
         state.customBookmarks = [];
         state.recent = [];
         state.engineId = "local";
@@ -1098,6 +1203,7 @@
 
   document.addEventListener("DOMContentLoaded", () => {
     initCustomCursor();
+    initHeroTypewriter();
     initCommandBar();
     renderMySpaces();
     initShowcase();

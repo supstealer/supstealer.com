@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="jp-bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1A8CFF"/>
+      <stop offset="100%" stop-color="#005AD6"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#jp-bg)"/>
+  <circle cx="32" cy="32" r="21" stroke="rgba(255,255,255,0.22)" stroke-width="1.5"/>
+  <text x="32" y="42" text-anchor="middle" fill="#FFFFFF" font-family="'Hiragino Sans','Meiryo','Microsoft YaHei',sans-serif" font-size="30" font-weight="700">あ</text>
+</svg>
