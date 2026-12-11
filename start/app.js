@@ -1,8 +1,8 @@
 /* ==========================================================================
-   SUPSTEALER // START �?Cyber-HUD Start Page Controller
+   SUPSTEALER // START — Cyber-HUD Start Page Controller
    ========================================================================== */
 
-import { CoinFlipStage, SUBJECTS } from "./scene.js?v=4";
+import { CoinFlipStage, SUBJECTS } from "./scene.js?v=5";
 
 const STORAGE = {
   LINKS: "sup_start_links_v1",
@@ -20,7 +20,7 @@ const DEFAULT_LINKS = [
   { id: "l-home", name: "SUPSTEALER", url: "https://supstealer.com" },
   { id: "l-coin", name: "COIN", url: "https://coin.supstealer.com" },
   { id: "l-jp", name: "不背日语", url: "https://jp.supstealer.com" },
-  { id: "l-lecture", name: "LEC2.0", url: "https://lecture-2-0.pages.dev" },
+  { id: "l-music", name: "我的歌单", url: "https://music.supstealer.com" },
   { id: "l-qwen", name: "千问", url: "https://chat.qwen.ai" },
   { id: "l-github", name: "GITHUB", url: "https://github.com/supstealer" },
   { id: "l-cf", name: "CLOUDFLARE", url: "https://dash.cloudflare.com" },
@@ -88,7 +88,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const migratedLinks = rawLinks.map((l) => {
     if (l.id === "l-kimi") return { id: "l-qwen", name: "千问", url: "https://chat.qwen.ai" };
     if (l.id === "l-jp") return { id: "l-jp", name: "不背日语", url: "https://jp.supstealer.com" };
-    if (l.id === "l-lecture") return { id: "l-lecture", name: "LEC2.0", url: "https://lecture-2-0.pages.dev" };
+    if (l.id === "l-lecture") return { id: "l-music", name: "我的歌单", url: "https://music.supstealer.com" };
     if (l.id === "l-recent") return { id: "l-coin", name: "COIN", url: "https://coin.supstealer.com" };
     return l;
   });
@@ -102,15 +102,12 @@ document.addEventListener("DOMContentLoaded", () => {
     localStorage.setItem(STORAGE.LINKS, JSON.stringify(state.links));
   }
 
-  // 1. Mount 3D Stage + Subject HUD Sync + Interactive 3D CD Collection Controls
+  // 1. Mount 3D Stage + Subject HUD Sync
   const tabsWrap = document.getElementById("subject-tabs");
   const metaName = document.getElementById("meta-subject");
   const metaSub = document.getElementById("meta-sub");
   const metaStatus = document.getElementById("meta-status");
   const metaMotion = document.getElementById("meta-motion");
-  const cdControls = document.getElementById("cd-controls");
-  const cdLayoutBar = document.getElementById("cd-layout-bar");
-  const cdBackBtn = document.getElementById("cd-back-btn");
 
   function renderTabs(activeIdx) {
     tabsWrap.innerHTML = SUBJECTS.map(
@@ -119,60 +116,17 @@ document.addEventListener("DOMContentLoaded", () => {
     ).join("");
   }
 
-  function syncCDControls(cdState) {
-    if (!cdControls || !cdLayoutBar || !cdBackBtn) return;
-    const inspecting = cdState.inspectedIndex >= 0;
-    cdLayoutBar.hidden = inspecting;
-    cdBackBtn.hidden = !inspecting;
-    cdLayoutBar.querySelectorAll("[data-cd-layout]").forEach((btn) => {
-      btn.classList.toggle("is-active", btn.dataset.cdLayout === cdState.layout);
-    });
-    if (stage && stage.isCDMode()) {
-      if (inspecting && cdState.inspectedAlbum) {
-        if (metaName) metaName.textContent = `05 // ${cdState.inspectedAlbum.title}`;
-        if (metaSub) metaSub.textContent = `${cdState.inspectedAlbum.artist} · ${cdState.inspectedAlbum.year}`;
-        if (metaStatus) metaStatus.textContent = "CASE OPEN · 360° ORBIT";
-        if (metaMotion) metaMotion.textContent = "DRAG TO INSPECT BACK SHADER";
-      } else {
-        if (metaName) metaName.textContent = "05 // CD-VAULT";
-        if (metaSub) metaSub.textContent = `LAYOUT // ${cdState.layout.toUpperCase()} (9 DISCS)`;
-        if (metaStatus) metaStatus.textContent = "COLLECTION ACTIVE";
-        if (metaMotion) metaMotion.textContent = "SCROLL TO BROWSE · CLICK TO OPEN";
-      }
-    }
-  }
-
-  let stage = null;
-  stage = new CoinFlipStage(
+  const stage = new CoinFlipStage(
     document.getElementById("stage-canvas"),
     document.getElementById("hud-canvas"),
     (subj, idx) => {
       renderTabs(idx);
-      const isCD = subj.id === "cdvault";
-      if (cdControls) cdControls.hidden = !isCD;
-      if (!isCD) {
-        if (metaName) metaName.textContent = `${subj.code} // ${subj.name}`;
-        if (metaSub) metaSub.textContent = subj.subtitle;
-        if (metaStatus) metaStatus.textContent = subj.status;
-        if (metaMotion) metaMotion.textContent = "DRAG TO ORBIT · CLICK TO FLIP";
-      }
-    },
-    syncCDControls
+      if (metaName) metaName.textContent = `${subj.code} // ${subj.name}`;
+      if (metaSub) metaSub.textContent = subj.subtitle;
+      if (metaStatus) metaStatus.textContent = subj.status;
+      if (metaMotion) metaMotion.textContent = "DRAG TO ORBIT · CLICK TO FLIP";
+    }
   );
-
-  if (cdLayoutBar) {
-    cdLayoutBar.addEventListener("click", (e) => {
-      const btn = e.target.closest("[data-cd-layout]");
-      if (!btn) return;
-      stage.setCDLayout(btn.dataset.cdLayout);
-    });
-  }
-
-  if (cdBackBtn) {
-    cdBackBtn.addEventListener("click", () => {
-      stage.exitCDInspect();
-    });
-  }
 
   tabsWrap.addEventListener("click", (e) => {
     const btn = e.target.closest("[data-subj]");
@@ -340,8 +294,6 @@ document.addEventListener("DOMContentLoaded", () => {
     if (e.key === "Escape") {
       if (modal.classList.contains("is-open")) {
         closeModal();
-      } else if (stage.isCDMode()) {
-        stage.exitCDInspect();
       }
       return;
     }
@@ -356,7 +308,7 @@ document.addEventListener("DOMContentLoaded", () => {
       stage.flipNext();
     } else if (e.key.toLowerCase() === "g") {
       stage.triggerGlitch(1.0, 0.96, 0.25);
-    } else if (/^[1-5]$/.test(e.key)) {
+    } else if (/^[1-4]$/.test(e.key)) {
       stage.setSubject(Number(e.key) - 1, true);
     }
   });

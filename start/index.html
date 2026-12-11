@@ -4,13 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SUPSTEALER // START</title>
-  <meta name="description" content="SUPSTEALER Start Page �?Interactive 3D Coin Flip Motion Study & Cyber-HUD Launcher" />
+  <meta name="description" content="SUPSTEALER Start Page — Interactive 3D Coin Flip Motion Study & Cyber-HUD Launcher" />
   <meta name="theme-color" content="#000000" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=4" />
+  <link rel="stylesheet" href="/styles.css?v=5" />
 </head>
 <body>
   <!-- Full-Viewport Pitch-Black 3D Motion Study Stage -->
@@ -37,7 +37,7 @@
       <button type="button" id="btn-auto" class="hud-btn is-active" title="Toggle auto sequence">AUTO: ON</button>
       <button type="button" id="btn-glitch" class="hud-btn hud-btn--cyan" title="Trigger Cyan Glitch Pulse [G]">GLITCH [G]</button>
       <button type="button" id="btn-flip" class="hud-btn" title="Coin Flip / Next Subject [Space]">FLIP [SPACE]</button>
-      <a class="hud-btn" href="https://supstealer.com" title="返回主导航站">HOME �?/a>
+      <a class="hud-btn" href="https://supstealer.com" title="返回主导航站">HOME ↗</a>
     </div>
   </header>
 
@@ -63,17 +63,6 @@
 
   <!-- Bottom Floating Cyber-HUD Command Dock -->
   <section class="hud-dock" aria-label="快速搜索与快捷入口">
-    <!-- Minimal Frosted Pill Controls for 05 CD-VAULT (sits cleanly above command bar with zero overlap) -->
-    <div id="cd-controls" class="cd-controls" aria-label="3D CD Collection Controls" hidden>
-      <div id="cd-layout-bar" class="cd-pill-bar" role="tablist" aria-label="CD Collection Layouts">
-        <button type="button" class="cd-pill-btn is-active" data-cd-layout="skewed">Skewed</button>
-        <button type="button" class="cd-pill-btn" data-cd-layout="wave">Wave</button>
-        <button type="button" class="cd-pill-btn" data-cd-layout="shelf">Shelf</button>
-        <button type="button" class="cd-pill-btn" data-cd-layout="arc">Arc</button>
-      </div>
-      <button type="button" id="cd-back-btn" class="cd-pill-bar cd-back-btn" hidden>�?Back</button>
-    </div>
-
     <div class="cmd-shell">
       <span class="cmd-prompt">&gt;_</span>
       <input
@@ -86,12 +75,12 @@
         aria-label="搜索或输入网址"
       />
       <div id="engine-group" class="engine-group" role="group" aria-label="搜索引擎"></div>
-      <button type="button" id="cmd-go" class="cmd-go">GO �?/button>
+      <button type="button" id="cmd-go" class="cmd-go">GO ↵</button>
     </div>
 
     <nav id="links-row" class="links-row" aria-label="快捷书签"></nav>
 
-    <div class="dock-hint">DRAG 3D OBJECT TO ROTATE · CLICK / SPACE TO FLIP · KEYS 1�? SWITCH ARTIFACTS ([5] 3D CD VAULT) · [G] GLITCH</div>
+    <div class="dock-hint">DRAG 3D OBJECT TO ROTATE · CLICK / SPACE TO FLIP · KEYS 1–4 SWITCH ARTIFACTS · [G] GLITCH</div>
   </section>
 
   <!-- Add Quick Link Modal -->
@@ -121,6 +110,6 @@
   <!-- Telemetry Toast -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="/app.js?v=4"></script>
+  <script type="module" src="/app.js?v=5"></script>
 </body>
 </html>
