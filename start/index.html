@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SUPSTEALER // START</title>
+  <meta name="description" content="SUPSTEALER Start Page — Interactive 3D Coin Flip Motion Study & Cyber-HUD Launcher" />
+  <meta name="theme-color" content="#000000" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- Full-Viewport Pitch-Black 3D Motion Study Stage -->
+  <div class="stage" aria-label="3D Coin Flip Motion Study">
+    <canvas id="stage-canvas"></canvas>
+    <canvas id="hud-canvas" aria-hidden="true"></canvas>
+  </div>
+
+  <!-- Subtle CRT Scanline & Studio Vignette -->
+  <div class="scanlines" aria-hidden="true"></div>
+
+  <!-- Top Telemetry Header -->
+  <header class="hud-top">
+    <div class="brand-block">
+      <div class="brand-row">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span class="brand-title">SUPSTEALER <span class="brand-sep">//</span> START</span>
+      </div>
+      <div id="telemetry-clock" class="telemetry-clock">2026.12.11 // 00:00:00.00</div>
+      <div id="subject-tabs" class="subject-tabs" role="tablist" aria-label="3D Subject Switcher"></div>
+    </div>
+
+    <div class="controls-right">
+      <button type="button" id="btn-auto" class="hud-btn is-active" title="Toggle auto sequence">AUTO: ON</button>
+      <button type="button" id="btn-glitch" class="hud-btn hud-btn--cyan" title="Trigger Cyan Glitch Pulse [G]">GLITCH [G]</button>
+      <button type="button" id="btn-flip" class="hud-btn" title="Coin Flip / Next Subject [Space]">FLIP [SPACE]</button>
+      <a class="hud-btn" href="https://supstealer.com" title="返回主导航站">HOME ↗</a>
+    </div>
+  </header>
+
+  <!-- Right-Side Subject Telemetry Rail -->
+  <aside class="hud-meta-rail" aria-hidden="true">
+    <div class="meta-item">
+      <span class="meta-k">SUBJECT</span>
+      <span id="meta-subject" class="meta-v">01 // BTC-2009</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-k">SPEC</span>
+      <span id="meta-sub" class="meta-v">SILVER SPECIMEN // REEDED RIM</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-k">HUD STATE</span>
+      <span id="meta-status" class="meta-v meta-v--cyan">TRACKING ACTIVE</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-k">MOTION</span>
+      <span class="meta-v">DRAG TO ORBIT · CLICK TO FLIP</span>
+    </div>
+  </aside>
+
+  <!-- Bottom Floating Cyber-HUD Command Dock -->
+  <section class="hud-dock" aria-label="快速搜索与快捷入口">
+    <div class="cmd-shell">
+      <span class="cmd-prompt">&gt;_</span>
+      <input
+        id="cmd-input"
+        class="cmd-input"
+        type="text"
+        autocomplete="off"
+        spellcheck="false"
+        placeholder="SEARCH OR ENTER URL  [/] FOCUS  [SPACE] FLIP"
+        aria-label="搜索或输入网址"
+      />
+      <div id="engine-group" class="engine-group" role="group" aria-label="搜索引擎"></div>
+      <button type="button" id="cmd-go" class="cmd-go">GO ↵</button>
+    </div>
+
+    <nav id="links-row" class="links-row" aria-label="快捷书签"></nav>
+
+    <div class="dock-hint">DRAG 3D OBJECT TO ROTATE · CLICK / SPACE TO FLIP · KEYS 1–4 SWITCH ARTIFACTS · [G] GLITCH PULSE</div>
+  </section>
+
+  <!-- Add Quick Link Modal -->
+  <div id="link-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2 id="modal-title" class="modal-title">ADD QUICK NODE</h2>
+        <button type="button" id="modal-close" class="hud-btn" aria-label="关闭">ESC</button>
+      </div>
+      <form id="link-form">
+        <div class="field">
+          <label for="f-name">LABEL</label>
+          <input id="f-name" type="text" required placeholder="例如：NOTION / BILIBILI" />
+        </div>
+        <div class="field">
+          <label for="f-url">URL</label>
+          <input id="f-url" type="text" required placeholder="https://example.com" />
+        </div>
+        <div class="modal-actions">
+          <button type="button" id="modal-cancel" class="hud-btn">CANCEL</button>
+          <button type="submit" class="hud-btn hud-btn--cyan is-active">SAVE NODE</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Telemetry Toast -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
