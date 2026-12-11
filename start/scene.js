@@ -1,10 +1,10 @@
 /* ==========================================================================
-   SUPSTEALER // START â€” Coin Flip 3D Engine + Glitch Shader + HUD Tracker
+   SUPSTEALER // START â€?Coin Flip 3D Engine + Glitch Shader + HUD Tracker
    ========================================================================== */
 
 import * as THREE from "./vendor/three.module.js";
-import { createCoinTextures, createSDCardTextures } from "./textures.js";
-import { CDCollectionRig } from "./cd-collection.js";
+import { createCoinTextures, createSDCardTextures } from "./textures.js?v=4";
+import { CDCollectionRig } from "./cd-collection.js?v=4";
 
 export const SUBJECTS = [
   {
@@ -149,7 +149,7 @@ function createCoinArtifact() {
     envMapIntensity: 1.75,
   });
 
-  // Main cylinder body rotated so circular caps face +Z / -Z and â‚¿ + 2009 stand upright
+  // Main cylinder body rotated so circular caps face +Z / -Z and â‚?+ 2009 stand upright
   const cylGeo = new THREE.CylinderGeometry(radius, radius, thickness, 128, 1);
   cylGeo.rotateX(Math.PI / 2);
   cylGeo.rotateZ(Math.PI / 2);
@@ -571,7 +571,7 @@ const POST_FRAGMENT = `
     }
     col += bloom * 0.14;
 
-    // Electric Cyan Hologram / Wireframe Glitch Pulse (#66FFFF â€” reference shot t0)
+    // Electric Cyan Hologram / Wireframe Glitch Pulse (#66FFFF â€?reference shot t0)
     if (uCyan > 0.001) {
       float lum = dot(col, vec3(0.299, 0.587, 0.114));
       // Edge / contrast boost for high-energy cyber scan look

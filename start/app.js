@@ -1,8 +1,8 @@
 /* ==========================================================================
-   SUPSTEALER // START â€” Cyber-HUD Start Page Controller
+   SUPSTEALER // START â€?Cyber-HUD Start Page Controller
    ========================================================================== */
 
-import { CoinFlipStage, SUBJECTS } from "./scene.js";
+import { CoinFlipStage, SUBJECTS } from "./scene.js?v=4";
 
 const STORAGE = {
   LINKS: "sup_start_links_v1",
