@@ -25,7 +25,10 @@
   };
 
   const state = {
-    dataset: null, // { version, meta, imports: [...], rows: [...] }
+    dataset: null, // { version, dataVersion, meta, imports: [...], rows: [...] }
+    curatedAiNotes: {},
+    dayIndex: null,
+    aiDateKey: null,
     timeframe: "90d",
     periodId: null,
     symbol: "",
@@ -79,13 +82,14 @@
      Data Loading (IndexedDB first -> Built-in Binance JSON fallback)
      ------------------------------------------------------------------------ */
   async function fetchInitialDataset() {
-    const res = await fetch("/data/initial-trades.json?v=1", { cache: "no-cache" });
+    const res = await fetch("/data/initial-trades.json?v=3", { cache: "no-cache" });
     if (!res.ok) throw new Error("无法加载初始交易历史数据 (" + res.status + ")");
     const json = await res.json();
     const rows = Array.isArray(json.rows) ? json.rows : [];
     window.CoinParser.sortRows(rows);
     return {
-      version: 1,
+      version: json.version || 2,
+      dataVersion: json.dataVersion || (json.meta && json.meta.lastTradeAt) || "",
       isCustom: false,
       meta: json.meta || {},
       imports: [
@@ -93,23 +97,60 @@
           name: (json.meta && json.meta.fileName) || "Binance-合约交易历史记录.xlsx",
           count: rows.length,
           period: (json.meta && json.meta.period) || "",
-          importedAt: "内置初始数据",
+          importedAt: (json.meta && json.meta.updatedAt) || "云端最新数据",
         },
       ],
       rows,
     };
   }
 
+  async function fetchCuratedAiNotes() {
+    try {
+      const res = await fetch("/data/daily-ai-notes.json?v=3", { cache: "no-cache" });
+      if (!res.ok) return {};
+      const json = await res.json();
+      return (json && json.notes) || {};
+    } catch {
+      return {};
+    }
+  }
+
   async function bootData() {
-    let saved = await window.CoinParser.loadDatasetFromDb();
-    if (saved && Array.isArray(saved.rows) && saved.rows.length > 0) {
+    const [serverDataset, aiNotes, saved] = await Promise.all([
+      fetchInitialDataset(),
+      fetchCuratedAiNotes(),
+      window.CoinParser.loadDatasetFromDb(),
+    ]);
+    state.curatedAiNotes = aiNotes;
+
+    // Prefer deployed server dataset whenever it has newer trades than any older IndexedDB cache
+    const serverLast = serverDataset.rows.length ? serverDataset.rows[serverDataset.rows.length - 1][0] : 0;
+    const savedLast = saved && Array.isArray(saved.rows) && saved.rows.length ? saved.rows[saved.rows.length - 1][0] : 0;
+
+    if (saved && saved.isCustom && savedLast > serverLast) {
       window.CoinParser.sortRows(saved.rows);
       state.dataset = saved;
     } else {
-      state.dataset = await fetchInitialDataset();
+      state.dataset = serverDataset;
     }
+
+    rebuildDayIndex(true);
     recomputeAndRender();
     renderArchiveList();
+  }
+
+  function rebuildDayIndex(resetToLatest) {
+    if (!state.dataset || !window.CoinAiAdvisor) return;
+    state.dayIndex = window.CoinAiAdvisor.indexAllDays(state.dataset.rows);
+    if (resetToLatest || !state.aiDateKey || !state.dayIndex.map.has(state.aiDateKey)) {
+      const keys = state.dayIndex.keys;
+      state.aiDateKey = keys.length ? keys[keys.length - 1] : null;
+    }
+    const navChip = $("nav-ai-date-chip");
+    if (navChip && state.aiDateKey) {
+      navChip.textContent = state.aiDateKey.slice(5);
+    }
+    renderDailyAiStudio();
   }
 
   /* ------------------------------------------------------------------------
@@ -316,6 +357,184 @@
         <span class="extreme-label">单笔最大亏损订单</span>
         <span class="extreme-val is-neg">${worst ? `${escHtml(worst.symbol)} ${fmtSigned(worst.net)} USDT (${worst.timeStr.slice(5, 16)})` : "—"}</span>
       </div>
+    `;
+  }
+
+  /* ------------------------------------------------------------------------
+     Daily AI Coach & Day-over-Day Comparison Studio Renderer
+     ------------------------------------------------------------------------ */
+  function makeDeltaBadge(text, polarity) {
+    const cls =
+      polarity === "good"
+        ? "dod-delta-pill--good"
+        : polarity === "bad"
+        ? "dod-delta-pill--bad"
+        : "dod-delta-pill--flat";
+    return `<span class="dod-delta-pill ${cls}">${escHtml(text)}</span>`;
+  }
+
+  function renderDailyAiStudio() {
+    if (!state.dayIndex || !window.CoinAiAdvisor) return;
+    const briefing = window.CoinAiAdvisor.getDailyBriefing(state.dayIndex, state.aiDateKey, state.curatedAiNotes);
+    if (!briefing) return;
+
+    const { current: cur, previous: prev, next, calendarGapDays, deltas, advice, allDatesDesc, recentDays } = briefing;
+    state.aiDateKey = cur.dateKey;
+
+    // Header compare pill
+    const gapTag = calendarGapDays > 1 ? ` · 间隔 ${calendarGapDays - 1} 天休整` : "";
+    $("ai-compare-meta").textContent = prev
+      ? `${cur.dateKey} vs ${prev.dateKey}${gapTag}`
+      : `${cur.dateKey} · 基准交易日`;
+
+    // Date select & prev/next stepper buttons
+    const dateSel = $("ai-date-select");
+    dateSel.innerHTML = allDatesDesc
+      .map((dk, i) => {
+        const suffix = i === 0 ? " (最新)" : "";
+        return `<option value="${escHtml(dk)}" ${dk === cur.dateKey ? "selected" : ""}>${escHtml(dk + suffix)}</option>`;
+      })
+      .join("");
+    $("ai-prev-day-btn").disabled = !prev;
+    $("ai-next-day-btn").disabled = !next;
+
+    // Recent 7 Active Days quick chips
+    $("ai-recent-strip").innerHTML = recentDays
+      .map((d) => {
+        const active = d.dateKey === cur.dateKey ? "is-active" : "";
+        const pnlCls = d.net > 0 ? "is-pos" : d.net < 0 ? "is-neg" : "";
+        const dotCls =
+          d.tone === "good" ? "day-chip-dot--good" : d.tone === "bad" ? "day-chip-dot--bad" : "day-chip-dot--warn";
+        return `
+          <button type="button" class="day-chip ${active}" data-ai-day="${escHtml(d.dateKey)}" data-cursor-hover="true">
+            <span class="day-chip-dot ${dotCls}"></span>
+            <span class="day-chip-date">${escHtml(d.dateKey.slice(5))}</span>
+            <span class="day-chip-pnl ${pnlCls}">${fmtSigned(d.net, 1)}</span>
+          </button>
+        `;
+      })
+      .join("");
+
+    // 6-Tile Day-over-Day Delta Strip
+    const pnlPol = deltas.pnl == null ? "flat" : deltas.pnl > 0.01 ? "good" : deltas.pnl < -0.01 ? "bad" : "flat";
+    const wrPol = deltas.winRate == null ? "flat" : deltas.winRate > 0.5 ? "good" : deltas.winRate < -0.5 ? "bad" : "flat";
+    // Overtrading check: if previous day had > 15 closes, dropping frequency is good; if jumping > +10 closes, warn
+    const freqPol =
+      deltas.closingOrders == null
+        ? "flat"
+        : deltas.closingOrders > 8
+        ? "bad"
+        : deltas.closingOrders < -4 && prev && prev.closingOrders >= 15
+        ? "good"
+        : "flat";
+    const volPol =
+      deltas.volPct == null ? "flat" : deltas.volPct > 80 ? "bad" : deltas.volPct < -25 && prev && prev.vol > 20000 ? "good" : "flat";
+    const makerPol =
+      deltas.makerRatio == null ? "flat" : deltas.makerRatio > 2 ? "good" : deltas.makerRatio < -2 ? "bad" : "flat";
+    const maxLossPol =
+      deltas.maxSingleLoss == null ? "flat" : deltas.maxSingleLoss < -1 ? "good" : deltas.maxSingleLoss > 1 ? "bad" : "flat";
+
+    const tiles = [
+      {
+        label: "当日净盈亏",
+        val: `${fmtSigned(cur.net, 2)}`,
+        valCls: cur.net > 0 ? "is-pos" : cur.net < 0 ? "is-neg" : "",
+        prevTxt: prev ? `前日 ${fmtSigned(prev.net, 2)} USDT` : "无前一日记录",
+        badge: deltas.pnl == null ? "基准日" : `${deltas.pnl >= 0 ? "↑" : "↓"} ${fmtSigned(deltas.pnl, 2)}`,
+        pol: pnlPol,
+      },
+      {
+        label: "平仓胜率",
+        val: cur.closingOrders > 0 ? `${cur.winRate.toFixed(1)}%` : "—",
+        valCls: "",
+        prevTxt: prev ? `前日 ${prev.winRate.toFixed(1)}% (${prev.wins}胜/${prev.losses}负)` : `${cur.wins}胜/${cur.losses}负`,
+        badge: deltas.winRate == null ? "基准日" : `${deltas.winRate >= 0 ? "↑" : "↓"} ${fmtSigned(deltas.winRate, 1)}pp`,
+        pol: wrPol,
+      },
+      {
+        label: "平仓频次",
+        val: `${cur.closingOrders}`,
+        unit: "笔",
+        valCls: "",
+        prevTxt: prev ? `前日 ${prev.closingOrders}笔 (${prev.fills}成交)` : `${cur.fills} 笔原始成交`,
+        badge:
+          deltas.closingOrders == null
+            ? "基准日"
+            : `${deltas.closingOrders >= 0 ? "↑" : "↓"} ${deltas.closingOrders >= 0 ? "+" : ""}${deltas.closingOrders}笔`,
+        pol: freqPol,
+      },
+      {
+        label: "成交额",
+        val: fmtCompact(cur.vol),
+        valCls: "",
+        prevTxt: prev ? `前日 ${fmtCompact(prev.vol)} USDT` : "USDT 名义成交额",
+        badge:
+          deltas.volPct == null
+            ? "基准日"
+            : `${deltas.volPct >= 0 ? "↑" : "↓"} ${deltas.volPct >= 0 ? "+" : ""}${Math.round(deltas.volPct)}%`,
+        pol: volPol,
+      },
+      {
+        label: "Maker / 手续费",
+        val: `${cur.makerRatio.toFixed(1)}%`,
+        valCls: "",
+        prevTxt: prev
+          ? `费用 -${fmtNum(cur.fee, 2)} (前日 -${fmtNum(prev.fee, 2)})`
+          : `当日手续费 -${fmtNum(cur.fee, 2)} USDT`,
+        badge:
+          deltas.makerRatio == null
+            ? "基准日"
+            : `${deltas.makerRatio >= 0 ? "↑" : "↓"} ${fmtSigned(deltas.makerRatio, 1)}pp`,
+        pol: makerPol,
+      },
+      {
+        label: "最大单笔亏损",
+        val: cur.maxSingleLoss > 0 ? `-${fmtNum(cur.maxSingleLoss, 2)}` : "0.00",
+        valCls: cur.maxSingleLoss > 8 ? "is-neg" : "",
+        prevTxt: prev ? `前日最大亏损 -${fmtNum(prev.maxSingleLoss, 2)}` : "单笔风控上限",
+        badge:
+          deltas.maxSingleLoss == null
+            ? "基准日"
+            : `${deltas.maxSingleLoss <= 0 ? "↓ 收紧" : "↑ 扩大"} ${fmtNum(Math.abs(deltas.maxSingleLoss), 1)}`,
+        pol: maxLossPol,
+      },
+    ];
+
+    $("dod-delta-grid").innerHTML = tiles
+      .map(
+        (t) => `
+        <div class="dod-tile">
+          <div class="dod-tile-top">
+            <span class="dod-tile-label">${escHtml(t.label)}</span>
+            ${makeDeltaBadge(t.badge, t.pol)}
+          </div>
+          <div class="dod-tile-val ${t.valCls}">${escHtml(t.val)}${t.unit ? `<span class="dod-unit">${escHtml(t.unit)}</span>` : ""}</div>
+          <div class="dod-tile-prev">${escHtml(t.prevTxt)}</div>
+        </div>
+      `
+      )
+      .join("");
+
+    // AI Coach Card content
+    const scoreBox = $("ai-score-box");
+    scoreBox.className = `ai-score-box ai-score-box--${advice.tone === "good" ? "good" : advice.tone === "bad" ? "bad" : "warn"}`;
+    $("ai-score-num").textContent = String(advice.score);
+    $("ai-status-pill").textContent = advice.status;
+    $("ai-curated-tag").textContent = advice.isCurated ? "AI 深度复盘" : "AI 量化诊断";
+    $("ai-headline").textContent = advice.headline;
+
+    $("ai-improvements-list").innerHTML = advice.improvements.map((item) => `<li>${escHtml(item)}</li>`).join("");
+    $("ai-watchouts-list").innerHTML = advice.watchouts.map((item) => `<li>${escHtml(item)}</li>`).join("");
+    $("ai-actions-list").innerHTML = advice.actions.map((item) => `<li>${escHtml(item)}</li>`).join("");
+
+    // Day-over-Day Comparison Chart + Footnote
+    if (charts) charts.renderDod(briefing);
+
+    const bestCur = cur.topWinner ? `${cur.topWinner.symbol} (${fmtSigned(cur.topWinner.net, 1)})` : "—";
+    const worstCur = cur.topLoser ? `${cur.topLoser.symbol} (${fmtSigned(cur.topLoser.net, 1)})` : "—";
+    $("dod-footnote").innerHTML = `
+      <span>当日最佳 <strong class="is-pos">${escHtml(bestCur)}</strong> · 最大拖累 <strong class="is-neg">${escHtml(worstCur)}</strong></span>
+      <span>${cur.midnightClosing > 0 ? `午夜平仓 <strong>${cur.midnightClosing} 笔</strong> (${fmtSigned(cur.midnightNet, 1)})` : "午夜零交易 ✓"}</span>
     `;
   }
 
@@ -635,6 +854,7 @@
     await window.CoinParser.saveDatasetToDb(updatedDataset);
 
     closeUploadModal();
+    rebuildDayIndex(true);
     recomputeAndRender();
 
     if (mode === "replace") {
@@ -651,8 +871,9 @@
     state.symbol = "";
     state.sector = "";
     closeUploadModal();
+    rebuildDayIndex(true);
     recomputeAndRender();
-    showToast("已恢复默认内置币安合约数据 (4,899 笔)");
+    showToast(`已恢复最新内置币安合约数据 (${state.dataset.rows.length.toLocaleString("en-US")} 笔)`);
   }
 
   function exportJsonBackup() {
@@ -815,8 +1036,45 @@
         const btn = e.target.closest(".seg-btn[data-mode]");
         if (!btn) return;
         group.querySelectorAll(".seg-btn").forEach((b) => b.classList.toggle("is-active", b === btn));
+        if (chartKey === "dod") {
+          $("dod-chart-sub").textContent =
+            btn.dataset.mode === "radar"
+              ? "6 维交易习惯量化评分对比"
+              : "24 小时累计净盈亏分时轨迹对比";
+        }
         if (charts) charts.setMode(chartKey, btn.dataset.mode, state.analysis);
       });
+    });
+
+    // Daily AI Studio Date Navigation & Quick Chips
+    $("ai-date-select").addEventListener("change", (e) => {
+      state.aiDateKey = e.target.value;
+      renderDailyAiStudio();
+    });
+
+    $("ai-prev-day-btn").addEventListener("click", () => {
+      if (!state.dayIndex || !state.aiDateKey) return;
+      const entry = state.dayIndex.map.get(state.aiDateKey);
+      if (entry && entry.index > 0) {
+        state.aiDateKey = state.dayIndex.keys[entry.index - 1];
+        renderDailyAiStudio();
+      }
+    });
+
+    $("ai-next-day-btn").addEventListener("click", () => {
+      if (!state.dayIndex || !state.aiDateKey) return;
+      const entry = state.dayIndex.map.get(state.aiDateKey);
+      if (entry && entry.index < state.dayIndex.keys.length - 1) {
+        state.aiDateKey = state.dayIndex.keys[entry.index + 1];
+        renderDailyAiStudio();
+      }
+    });
+
+    $("ai-recent-strip").addEventListener("click", (e) => {
+      const chip = e.target.closest("[data-ai-day]");
+      if (!chip) return;
+      state.aiDateKey = chip.dataset.aiDay;
+      renderDailyAiStudio();
     });
 
     // Ledger tabs & outcome filters
@@ -872,8 +1130,9 @@
 
     $("export-csv-btn").addEventListener("click", exportFilteredCsv);
 
-    // Upload modal triggers
-    $("open-upload-btn").addEventListener("click", openUploadModal);
+    // Upload modal triggers (optional backup / manual import from footer)
+    const openUploadBtn = $("open-upload-btn");
+    if (openUploadBtn) openUploadBtn.addEventListener("click", openUploadModal);
     $("footer-upload-btn").addEventListener("click", openUploadModal);
     $("close-upload-btn").addEventListener("click", closeUploadModal);
     $("upload-modal").addEventListener("click", (e) => {
@@ -943,9 +1202,14 @@
       onDateClick: (dateKey) => {
         state.timeframe = "24h";
         state.periodId = `day:${dateKey}`;
+        if (state.dayIndex && state.dayIndex.map.has(dateKey)) {
+          state.aiDateKey = dateKey;
+          renderDailyAiStudio();
+        }
         recomputeAndRender();
-        showToast(`已切换至 ${dateKey} 的 24 小时逐时复盘`);
-        window.scrollTo({ top: 0, behavior: "smooth" });
+        showToast(`已切换至 ${dateKey} 的 24 小时与 AI 复盘视图`);
+        const studio = $("daily-ai-studio");
+        if (studio) studio.scrollIntoView({ behavior: "smooth" });
       },
     });
     charts.init();

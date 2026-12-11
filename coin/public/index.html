@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=M+PLUS+1:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=2" />
+  <link rel="stylesheet" href="/styles.css?v=4" />
 </head>
 <body>
   <!-- Custom Light-Mode Moonshot Ring Cursor -->
@@ -53,15 +53,13 @@
       </nav>
 
       <div class="nav-actions">
-        <button type="button" id="open-upload-btn" class="pill-btn pill-btn--solid" data-cursor-hover="true">
+        <a href="#daily-ai-studio" id="nav-ai-jump-btn" class="pill-btn pill-btn--solid" data-cursor-hover="true">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-            <polyline points="17 8 12 3 7 8" />
-            <line x1="12" y1="3" x2="12" y2="15" />
+            <path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z" />
           </svg>
-          <span>上传币安记录</span>
-          <span class="kbd-chip kbd-chip--dark">U</span>
-        </button>
+          <span>每日 AI 复盘</span>
+          <span id="nav-ai-date-chip" class="kbd-chip kbd-chip--dark">—</span>
+        </a>
       </div>
     </div>
   </header>
@@ -180,6 +178,95 @@
           <div class="kpi-value mono" id="kpi-volume">—</div>
           <div class="kpi-meta" id="kpi-vol-sub">综合费率 — bps · — 笔成交</div>
         </article>
+      </div>
+    </section>
+
+    <!-- Section 1.5: Daily AI Coach & Day-over-Day Changes Studio -->
+    <section id="daily-ai-studio" class="container section-block" aria-label="每日 AI 建议与相较前一日交易变化">
+      <div class="ai-studio-shell">
+        <div class="ai-studio-top">
+          <div class="ai-studio-heading">
+            <div class="ai-title-row">
+              <span class="ai-spark-badge" aria-hidden="true">✦</span>
+              <h2 class="ai-studio-title">每日 AI 交易复盘与前一日变化</h2>
+              <span class="ai-compare-pill mono" id="ai-compare-meta">—</span>
+            </div>
+            <p class="chart-subtitle">基于当日成交微结构与前一交易日指标的逐日量化归因与次日可执行纪律建议</p>
+          </div>
+
+          <div class="period-stepper ai-date-stepper">
+            <button type="button" id="ai-prev-day-btn" class="stepper-btn" title="前一交易日" aria-label="前一交易日" data-cursor-hover="true">‹</button>
+            <select id="ai-date-select" class="control-select ai-date-select" aria-label="选择复盘交易日" data-cursor-hover="true"></select>
+            <button type="button" id="ai-next-day-btn" class="stepper-btn" title="后一交易日" aria-label="后一交易日" data-cursor-hover="true">›</button>
+          </div>
+        </div>
+
+        <!-- Recent 7 Active Trading Days Strip -->
+        <div class="ai-recent-strip" id="ai-recent-strip" aria-label="近期活跃交易日快选"></div>
+
+        <!-- 6-Tile Day-over-Day Delta Comparison Strip -->
+        <div class="dod-delta-grid" id="dod-delta-grid" aria-label="相较前一日核心指标变化"></div>
+
+        <!-- Two-Column Studio: Left AI Advice Card (7 cols) + Right Day-over-Day ECharts (5 cols) -->
+        <div class="grid-12 ai-studio-body">
+          <div class="ai-coach-card col-7">
+            <div class="ai-coach-head">
+              <div class="ai-score-group">
+                <div class="ai-score-box" id="ai-score-box">
+                  <span class="ai-score-num mono" id="ai-score-num">—</span>
+                  <span class="ai-score-den mono">/100</span>
+                </div>
+                <div>
+                  <span class="ai-status-pill" id="ai-status-pill">正在生成诊断...</span>
+                  <p class="ai-source-note" id="ai-source-note">AI 量化纪律评分</p>
+                </div>
+              </div>
+              <span class="ai-badge-tag" id="ai-curated-tag">AI 深度复盘</span>
+            </div>
+
+            <p class="ai-headline" id="ai-headline">—</p>
+
+            <div class="ai-diff-columns">
+              <div class="ai-diff-box ai-diff-box--good">
+                <h3 class="ai-subhead">
+                  <span class="ai-dot ai-dot--good"></span>
+                  较前一日正向改善
+                </h3>
+                <ul class="ai-list" id="ai-improvements-list"></ul>
+              </div>
+              <div class="ai-diff-box ai-diff-box--warn">
+                <h3 class="ai-subhead">
+                  <span class="ai-dot ai-dot--warn"></span>
+                  较前一日退步与风险预警
+                </h3>
+                <ul class="ai-list" id="ai-watchouts-list"></ul>
+              </div>
+            </div>
+
+            <div class="ai-playbook-box">
+              <h3 class="ai-subhead ai-subhead--dark">
+                <span class="ai-dot ai-dot--ink"></span>
+                次日可执行 AI 建议清单
+              </h3>
+              <ol class="ai-actions-list" id="ai-actions-list"></ol>
+            </div>
+          </div>
+
+          <div class="ai-chart-card col-5">
+            <div class="chart-card-head">
+              <div>
+                <h3 class="chart-title">当日 vs 前一日对比视图</h3>
+                <p class="chart-subtitle" id="dod-chart-sub">24 小时累计净盈亏分时轨迹对比</p>
+              </div>
+              <div class="seg-toggle" data-chart-toggle="dod" role="group" aria-label="前一日对比图表模式">
+                <button type="button" class="seg-btn is-active" data-mode="intraday" data-cursor-hover="true">分时轨迹</button>
+                <button type="button" class="seg-btn" data-mode="radar" data-cursor-hover="true">6 维习惯</button>
+              </div>
+            </div>
+            <div id="chart-dod" class="chart-canvas chart-canvas--dod"></div>
+            <div class="chart-callout dod-footnote" id="dod-footnote"></div>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -365,10 +452,10 @@
         <div class="footer-brand">
           <strong>Supstealer · Coin</strong>
           <span class="footer-sep">·</span>
-          <span>纯前端本地计算 · 交易文件仅存于浏览器 IndexedDB</span>
+          <span>量化交易复盘与每日 AI 诊断工作台</span>
         </div>
         <p class="footer-meta">
-          支持随时导入最新币安合约/现货 `.xlsx` / `.csv` 历史记录并按交易 ID 自动去重增量合并。
+          由 Supstealer 持续同步最新币安合约实盘数据，支持日环比行为归因、多周期图表透视与本地数据备份。
         </p>
       </div>
       <div class="footer-links">
@@ -448,10 +535,11 @@
   <script src="/vendor/xlsx.full.min.js"></script>
 
   <!-- App Modules -->
-  <script src="/eclipse-light.js?v=2"></script>
-  <script src="/parser.js?v=2"></script>
-  <script src="/analytics.js?v=2"></script>
-  <script src="/charts.js?v=2"></script>
-  <script src="/app.js?v=2"></script>
+  <script src="/eclipse-light.js?v=3"></script>
+  <script src="/parser.js?v=3"></script>
+  <script src="/analytics.js?v=3"></script>
+  <script src="/ai-advisor.js?v=3"></script>
+  <script src="/charts.js?v=3"></script>
+  <script src="/app.js?v=4"></script>
 </body>
 </html>

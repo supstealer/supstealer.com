@@ -110,7 +110,9 @@
         equity: "net", // 'net' | 'compare'
         attribution: "sector", // 'sector' | 'bias'
         symbols: "pnl", // 'pnl' | 'vol' | 'fee'
+        dod: "intraday", // 'intraday' | 'radar'
       };
+      this._latestDod = null;
       this._ro = null;
       this._resizeTimer = null;
     }
@@ -122,6 +124,7 @@
       }
 
       const ids = [
+        ["dod", "chart-dod"],
         ["equity", "chart-equity"],
         ["period", "chart-period"],
         ["attribution", "chart-attribution"],
@@ -188,10 +191,222 @@
 
     setMode(chartKey, mode, latestAnalysis) {
       this.modes[chartKey] = mode;
+      if (chartKey === "dod") {
+        if (this._latestDod) this.renderDod(this._latestDod);
+        return;
+      }
       if (!latestAnalysis) return;
       if (chartKey === "equity") this.renderEquity(latestAnalysis);
       else if (chartKey === "attribution") this.renderAttribution(latestAnalysis);
       else if (chartKey === "symbols") this.renderSymbols(latestAnalysis);
+    }
+
+    /* ----------------------------------------------------------------------
+       0. Daily vs Previous Day Comparison Chart (Intraday Curve / 6D Radar)
+       ---------------------------------------------------------------------- */
+    renderDod(briefing) {
+      this._latestDod = briefing;
+      const chart = this.instances.dod;
+      if (!chart) return;
+      if (!briefing || !briefing.current) {
+        chart.setOption(emptyOption("暂无单日对比数据"), true);
+        return;
+      }
+
+      const cur = briefing.current;
+      const prev = briefing.previous;
+      const curColor = cur.net >= 0 ? C.emerald : C.rose;
+      const curSoft = cur.net >= 0 ? "rgba(5, 150, 105, 0.13)" : "rgba(225, 29, 72, 0.12)";
+      const curFade = cur.net >= 0 ? "rgba(5, 150, 105, 0.01)" : "rgba(225, 29, 72, 0.01)";
+
+      if (this.modes.dod === "radar") {
+        const indicators = [
+          { name: "胜率表现", max: 100 },
+          { name: "挂单效率", max: 100 },
+          { name: "克制频率", max: 100 },
+          { name: "单笔风控", max: 100 },
+          { name: "盈亏比", max: 100 },
+          { name: "午夜避险", max: 100 },
+        ];
+        const curVec = [
+          cur.radar.winRate,
+          cur.radar.maker,
+          cur.radar.restraint,
+          cur.radar.riskControl,
+          cur.radar.payoff,
+          cur.radar.sleepDiscipline,
+        ];
+        const seriesData = [
+          {
+            value: curVec,
+            name: `当日 (${cur.dateKey.slice(5)})`,
+            symbolSize: 5,
+            lineStyle: { width: 2.2, color: C.ink },
+            itemStyle: { color: C.ink },
+            areaStyle: { color: "rgba(10, 10, 11, 0.09)" },
+          },
+        ];
+        if (prev) {
+          seriesData.push({
+            value: [
+              prev.radar.winRate,
+              prev.radar.maker,
+              prev.radar.restraint,
+              prev.radar.riskControl,
+              prev.radar.payoff,
+              prev.radar.sleepDiscipline,
+            ],
+            name: `前日 (${prev.dateKey.slice(5)})`,
+            symbolSize: 4,
+            lineStyle: { width: 1.6, type: "dashed", color: C.slate },
+            itemStyle: { color: C.slate },
+            areaStyle: { color: "rgba(100, 116, 139, 0.04)" },
+          });
+        }
+
+        chart.setOption(
+          {
+            animationDuration: 460,
+            tooltip: {
+              ...TOOLTIP_BASE,
+              trigger: "item",
+            },
+            legend: {
+              top: 0,
+              left: "center",
+              itemWidth: 12,
+              itemHeight: 8,
+              textStyle: { color: C.inkMid, fontSize: 11.5, fontFamily: C.sans },
+            },
+            radar: {
+              center: ["50%", "57%"],
+              radius: "66%",
+              splitNumber: 4,
+              indicator: indicators,
+              axisName: {
+                color: C.inkMid,
+                fontSize: 11.5,
+                fontWeight: 500,
+                fontFamily: C.sans,
+              },
+              splitLine: { lineStyle: { color: C.grid } },
+              splitArea: { areaStyle: { color: ["#ffffff", "#fafbfc"] } },
+              axisLine: { lineStyle: { color: C.axisLine } },
+            },
+            series: [
+              {
+                type: "radar",
+                data: seriesData,
+              },
+            ],
+          },
+          true
+        );
+        return;
+      }
+
+      // Default: Intraday 00:00..23:00 Cumulative Net PnL Comparison
+      const hrs = Array.from({ length: 24 }, (_, h) => `${String(h).padStart(2, "0")}:00`);
+      const series = [
+        {
+          name: `当日 ${cur.dateKey.slice(5)}`,
+          type: "line",
+          smooth: 0.22,
+          showSymbol: false,
+          lineStyle: { width: 2.3, color: curColor },
+          itemStyle: { color: curColor },
+          areaStyle: {
+            color: new global.echarts.graphic.LinearGradient(0, 0, 0, 1, [
+              { offset: 0, color: curSoft },
+              { offset: 1, color: curFade },
+            ]),
+          },
+          markLine: {
+            silent: true,
+            symbol: "none",
+            lineStyle: { type: "dashed", color: "rgba(15,23,42,0.18)", width: 1 },
+            label: { show: false },
+            data: [{ yAxis: 0 }],
+          },
+          data: cur.intradayCurve,
+        },
+      ];
+
+      if (prev) {
+        series.push({
+          name: `前日 ${prev.dateKey.slice(5)}`,
+          type: "line",
+          smooth: 0.22,
+          showSymbol: false,
+          lineStyle: { width: 1.7, type: "dashed", color: C.slate },
+          itemStyle: { color: C.slate },
+          data: prev.intradayCurve,
+        });
+      }
+
+      chart.setOption(
+        {
+          animationDuration: 480,
+          tooltip: {
+            ...TOOLTIP_BASE,
+            trigger: "axis",
+            formatter: (params) => {
+              if (!params || !params.length) return "";
+              const idx = params[0].dataIndex;
+              const curVal = cur.intradayCurve[idx];
+              const curHrFills = cur.hourBuckets[idx].fills;
+              let rowsHtml = `
+                <span style="color:${C.inkMid}">当日 ${esc(cur.dateKey.slice(5))}</span>
+                <strong style="text-align:right;color:${pnlColor(curVal)}">${fmtSigned(curVal)} USDT (${curHrFills}笔)</strong>
+              `;
+              if (prev) {
+                const prevVal = prev.intradayCurve[idx];
+                const prevHrFills = prev.hourBuckets[idx].fills;
+                const diff = curVal - prevVal;
+                rowsHtml += `
+                  <span style="color:${C.inkMid}">前日 ${esc(prev.dateKey.slice(5))}</span>
+                  <span style="text-align:right;color:${pnlColor(prevVal)}">${fmtSigned(prevVal)} USDT (${prevHrFills}笔)</span>
+                  <span style="color:${C.inkMid}">同期差值</span>
+                  <strong style="text-align:right;color:${pnlColor(diff)}">${fmtSigned(diff)} USDT</strong>
+                `;
+              }
+              return `
+                <div style="font-family:${C.mono};font-size:11px;color:${C.inkMid};margin-bottom:6px;">
+                  截至 ${hrs[idx]} 累计净盈亏 (UTC+8)
+                </div>
+                <div style="display:grid;grid-template-columns:auto auto;gap:4px 16px;font-family:${C.mono};font-size:12px;">
+                  ${rowsHtml}
+                </div>
+              `;
+            },
+          },
+          legend: {
+            top: 0,
+            left: "center",
+            itemWidth: 14,
+            itemHeight: 3,
+            textStyle: { color: C.inkMid, fontSize: 11.5, fontFamily: C.sans },
+          },
+          grid: { left: 50, right: 18, top: 38, bottom: 26 },
+          xAxis: {
+            type: "category",
+            data: hrs.map((h) => h.slice(0, 2)),
+            boundaryGap: false,
+            axisLine: { lineStyle: { color: C.axisLine } },
+            axisTick: { show: false },
+            axisLabel: { color: C.inkMuted, fontFamily: C.mono, fontSize: 10.5 },
+          },
+          yAxis: {
+            type: "value",
+            name: "USDT",
+            nameTextStyle: { color: C.inkMuted, fontSize: 10, fontFamily: C.mono },
+            splitLine: { lineStyle: { color: C.grid } },
+            axisLabel: { color: C.inkMuted, fontFamily: C.mono, fontSize: 10.5 },
+          },
+          series,
+        },
+        true
+      );
     }
 
     renderAll(analysis) {
