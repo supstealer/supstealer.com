@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>supstealer</title>
+  <meta name="description" content="supstealer 个人暗面导航站：透明有机折射透镜美学，一站式直达私有服务、AI 模型、开发工具与前沿设计灵感。" />
+  <meta name="theme-color" content="#000000" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+1:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css?v=5" />
+</head>
+<body>
+  <!-- Custom Moonshot Floating Ring Cursor -->
+  <div id="moon-cursor" class="moon-cursor" aria-hidden="true"></div>
+
+  <!-- Fixed 72px Translucent Obsidian Navbar -->
+  <header id="navbar" class="navbar">
+    <div class="navbar-inner">
+      <a class="brand" href="#top" data-cursor-hover="true" aria-label="supstealer 返回顶部">
+        <!-- Segmented Lunar Crescent Mark -->
+        <svg class="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <mask id="lunar-mask">
+            <circle cx="16" cy="16" r="13.5" fill="#fff" />
+            <circle cx="21.5" cy="12" r="9.5" fill="#000" />
+          </mask>
+          <g mask="url(#lunar-mask)" fill="#ffffff">
+            <rect x="0" y="2" width="32" height="3.2" rx="1.6" transform="rotate(14 16 16)" />
+            <rect x="0" y="7.5" width="32" height="3.2" rx="1.6" transform="rotate(14 16 16)" />
+            <rect x="0" y="13" width="32" height="3.2" rx="1.6" transform="rotate(14 16 16)" />
+            <rect x="0" y="18.5" width="32" height="3.2" rx="1.6" transform="rotate(14 16 16)" />
+            <rect x="0" y="24" width="32" height="3.2" rx="1.6" transform="rotate(14 16 16)" />
+          </g>
+          <circle cx="16" cy="16" r="13.5" stroke="rgba(255,255,255,0.22)" stroke-width="0.8" />
+        </svg>
+        <span>supstealer</span>
+      </a>
+
+      <nav class="nav-links" aria-label="主导航">
+        <a class="nav-link" href="#my-space" data-cursor-hover="true">我的空间</a>
+        <a class="nav-link" href="#showcase" data-cursor-hover="true">核心星域</a>
+        <a class="nav-link" href="#directory" data-cursor-hover="true">全域导航</a>
+        <a class="nav-link" href="#doodles" data-cursor-hover="true">星际微件</a>
+        <a class="nav-link" href="#portal" data-cursor-hover="true">工具配置</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button type="button" id="nav-search-btn" class="nav-kbd-btn" data-cursor-hover="true" aria-label="聚焦搜索框">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="m21 21-4.3-4.3" />
+          </svg>
+          <span>快速检索</span>
+          <span class="kbd-chip">/</span>
+        </button>
+        <button type="button" class="pill-btn pill-btn--sm" data-open-add-modal data-cursor-hover="true">+ 新增</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Section 1: Hero — Real-Time WebGL Translucent Organic Worm Refraction Lens + Command Box -->
+    <section class="hero" aria-label="导航主入口">
+      <div class="eclipse-stage">
+        <canvas id="eclipse-canvas" aria-label="有机透明透镜折射动效"></canvas>
+      </div>
+
+      <h1 id="hero-typing" class="hero-tagline hero-typing" aria-label="你好，Hello！" title="点击重播打字动效" data-cursor-hover="true">
+        <span id="hero-typing-text" class="typing-text">你好，Hello！</span><span class="typing-caret" aria-hidden="true"></span>
+      </h1>
+
+      <div class="command-wrap">
+        <div id="command-box" class="command-box">
+          <div class="command-halo" aria-hidden="true"></div>
+          <textarea
+            id="command-input"
+            class="command-input"
+            rows="2"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="搜索书签、输入网址，或按 Enter 跳转首项..."
+            aria-label="导航检索与网址直达输入框"
+          ></textarea>
+          <div class="command-footer">
+            <div class="command-hint">
+              <span class="command-mode-dot" aria-hidden="true"></span>
+              <span id="command-hint-text">按 / 快速聚焦 · 支持站内书签模糊检索与网址直达</span>
+            </div>
+            <div class="command-actions">
+              <button type="button" id="command-clear" class="command-clear" data-cursor-hover="true">清空</button>
+              <button type="button" id="command-send" class="send-btn" title="立即访问 / 搜索 (Enter)" aria-label="立即访问或搜索" data-cursor-hover="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 19V5M5 12l7-7 7 7" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Inline Suggestions -->
+        <div id="command-suggestions" class="command-suggestions" role="listbox" aria-label="匹配结果"></div>
+      </div>
+
+      <!-- Engine Switcher Pills -->
+      <div id="engine-pills" class="engine-pills" role="group" aria-label="搜索引擎切换"></div>
+
+      <!-- Recent Visited Quick Chips -->
+      <div id="recent-strip" class="recent-strip" aria-label="最近访问"></div>
+    </section>
+
+    <!-- Section 2: My Spaces -->
+    <section id="my-space" class="section">
+      <div class="section-header reveal">
+        <div>
+          <h2 class="section-title">我的空间</h2>
+          <p class="section-sub">已挂载于 Cloudflare 边缘网络的专属域名与自建服务，一键直达</p>
+        </div>
+        <a class="pill-btn" href="https://dash.cloudflare.com" target="_blank" rel="noopener noreferrer" data-cursor-hover="true">管理 Cloudflare</a>
+      </div>
+
+      <div id="spaces-grid" class="spaces-grid stagger-grid"></div>
+    </section>
+
+    <!-- Section 3: Core Realms Showcase (3-Slide Vertical Progress Carousel) -->
+    <section id="showcase" class="section">
+      <div class="section-header section-header--center reveal">
+        <h2 class="section-title">化繁为简，触手可及</h2>
+        <p class="section-sub">以极简暗面秩序收敛高频工作流，涵盖前沿 AI 模型、云端开发与设计动效灵感</p>
+      </div>
+
+      <div id="showcase-stage" class="showcase-stage reveal">
+        <div class="showcase-left">
+          <div id="showcase-indicators" class="showcase-indicators" role="tablist" aria-label="切换精选场景"></div>
+          <div class="showcase-copy">
+            <div id="showcase-badge" class="showcase-badge">FRONTIER MODELS</div>
+            <h3 id="showcase-heading" class="showcase-heading">AI 前沿矩阵</h3>
+            <p id="showcase-desc" class="showcase-desc"></p>
+            <button type="button" id="showcase-jump" class="pill-btn" data-cursor-hover="true">探索该分类</button>
+          </div>
+        </div>
+
+        <div id="showcase-right" class="showcase-right">
+          <div class="showcase-glow" aria-hidden="true"></div>
+          <div id="showcase-panel" class="showcase-panel">
+            <div class="panel-topbar">
+              <div class="panel-dots" aria-hidden="true">
+                <span></span><span></span><span></span>
+              </div>
+              <div id="panel-label" class="panel-label">FRONTIER MODELS · 6 LINKS</div>
+            </div>
+            <div id="panel-list" class="panel-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Full Categorized Usable Directory -->
+    <section id="directory" class="section">
+      <div class="section-header reveal">
+        <div>
+          <h2 class="section-title">全域导航</h2>
+          <p class="section-sub">严选高频可用站点，自动加载站点图标，支持即时筛选、星标收藏与自定义扩展</p>
+        </div>
+        <button type="button" class="pill-btn" data-open-add-modal data-cursor-hover="true">+ 新增书签</button>
+      </div>
+
+      <div class="directory-toolbar reveal">
+        <div id="category-pills" class="category-pills" role="tablist" aria-label="书签分类"></div>
+      </div>
+
+      <div id="directory-grid" class="directory-grid stagger-grid"></div>
+    </section>
+
+    <!-- Section 5: Interactive Mini-Canvas Doodles -->
+    <section id="doodles" class="section">
+      <div class="section-header section-header--center reveal">
+        <h2 class="section-title">一念之间，星海微光</h2>
+        <p class="section-sub">三个实时可交互 Canvas 暗面微件，用细腻物理律动回应你的每一次驻足</p>
+      </div>
+
+      <div class="doodles-grid stagger-grid">
+        <article class="doodle-card" style="transition-delay: 0ms" data-cursor-hover="true">
+          <div class="doodle-canvas-wrap">
+            <canvas id="doodle-lunar" class="doodle-canvas"></canvas>
+          </div>
+          <div class="doodle-body">
+            <h3 class="doodle-title">实时月相与星历</h3>
+            <p class="doodle-desc">根据当前天文朔望月周期实时演算月相盈亏与本地时间，悬停唤醒月轮光晕</p>
+          </div>
+        </article>
+
+        <article class="doodle-card" style="transition-delay: 80ms" data-cursor-hover="true">
+          <div class="doodle-canvas-wrap">
+            <canvas id="doodle-particles" class="doodle-canvas"></canvas>
+          </div>
+          <div class="doodle-body">
+            <h3 class="doodle-title">暗面引力粒子场</h3>
+            <p class="doodle-desc">移动指针牵引深空星尘连成微弱星轨，点击画布释放一圈环形引力波纹</p>
+          </div>
+        </article>
+
+        <article class="doodle-card" style="transition-delay: 160ms" data-cursor-hover="true">
+          <div class="doodle-canvas-wrap">
+            <canvas id="doodle-tape" class="doodle-canvas"></canvas>
+          </div>
+          <div class="doodle-body">
+            <h3 class="doodle-title">键盘指令图灵带</h3>
+            <p class="doodle-desc">全站键盘流驱动：按 / 检索、N 新建书签、1–6 切分类，点击画布立即聚焦搜索</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Section 6: Perspective Wireframe Portal -->
+    <section id="portal" class="portal-section reveal">
+      <div class="wireframe-wrap">
+        <svg class="wireframe-svg" viewBox="0 0 960 280" fill="none" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="wf-fade-top" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="rgba(255,255,255,0.2)" />
+              <stop offset="100%" stop-color="rgba(255,255,255,0.0)" />
+            </linearGradient>
+            <linearGradient id="wf-fade-bot" x1="0" y1="1" x2="0" y2="0">
+              <stop offset="0%" stop-color="rgba(255,255,255,0.2)" />
+              <stop offset="100%" stop-color="rgba(255,255,255,0.0)" />
+            </linearGradient>
+          </defs>
+          <path d="M 32 10 L 928 10 Q 942 10 936 22 L 820 116 L 140 116 L 24 22 Q 18 10 32 10 Z" stroke="url(#wf-fade-top)" stroke-width="1" />
+          <line x1="210" y1="10" x2="290" y2="116" stroke="url(#wf-fade-top)" stroke-width="1" />
+          <line x1="390" y1="10" x2="420" y2="116" stroke="url(#wf-fade-top)" stroke-width="1" />
+          <line x1="570" y1="10" x2="540" y2="116" stroke="url(#wf-fade-top)" stroke-width="1" />
+          <line x1="750" y1="10" x2="670" y2="116" stroke="url(#wf-fade-top)" stroke-width="1" />
+          <line x1="86" y1="56" x2="874" y2="56" stroke="url(#wf-fade-top)" stroke-width="0.8" />
+          <path d="M 32 270 L 928 270 Q 942 270 936 258 L 820 164 L 140 164 L 24 258 Q 18 270 32 270 Z" stroke="url(#wf-fade-bot)" stroke-width="1" />
+          <line x1="210" y1="270" x2="290" y2="164" stroke="url(#wf-fade-bot)" stroke-width="1" />
+          <line x1="390" y1="270" x2="420" y2="164" stroke="url(#wf-fade-bot)" stroke-width="1" />
+          <line x1="570" y1="270" x2="540" y2="164" stroke="url(#wf-fade-bot)" stroke-width="1" />
+          <line x1="750" y1="270" x2="670" y2="164" stroke="url(#wf-fade-bot)" stroke-width="1" />
+          <line x1="86" y1="224" x2="874" y2="224" stroke="url(#wf-fade-bot)" stroke-width="0.8" />
+        </svg>
+
+        <div class="portal-emblem" data-cursor-hover="true" aria-label="supstealer Emblem">
+          <span class="portal-letter">s</span>
+          <span class="portal-dot" aria-hidden="true"></span>
+        </div>
+      </div>
+
+      <h2 class="portal-heading">为探索而生，现已可用。</h2>
+      <p class="portal-sub">随时新增你的常用站点、导出 JSON 备份，或自由切换指针动效体验</p>
+
+      <div class="portal-actions">
+        <button type="button" class="pill-btn" data-open-add-modal data-cursor-hover="true">新增书签</button>
+
+        <div class="popover-anchor">
+          <button type="button" class="pill-btn" data-cursor-hover="true">配置与备份</button>
+          <div class="moon-popover" role="menu">
+            <button type="button" id="export-config-btn" class="popover-item" data-cursor-hover="true">
+              <span>导出 JSON 备份</span>
+              <span class="kbd-chip">↓</span>
+            </button>
+            <button type="button" id="import-config-btn" class="popover-item" data-cursor-hover="true">
+              <span>导入 JSON 配置</span>
+              <span class="kbd-chip">↑</span>
+            </button>
+            <button type="button" id="reset-config-btn" class="popover-item" data-cursor-hover="true">
+              <span>恢复默认书签</span>
+              <span class="kbd-chip">↺</span>
+            </button>
+          </div>
+          <input type="file" id="import-file-input" accept="application/json" hidden />
+        </div>
+
+        <div class="popover-anchor">
+          <button type="button" class="pill-btn" data-cursor-hover="true">交互与快捷键</button>
+          <div class="moon-popover">
+            <div class="popover-row"><span>快速聚焦搜索</span><span class="kbd-chip">/</span></div>
+            <div class="popover-row"><span>命令搜索面板</span><span class="kbd-chip">⌘K</span></div>
+            <div class="popover-row"><span>新建自定义书签</span><span class="kbd-chip">N</span></div>
+            <div class="popover-row"><span>切换分类视图</span><span class="kbd-chip">1–6</span></div>
+            <button type="button" id="toggle-cursor-btn" class="popover-item" data-cursor-hover="true">
+              <span>月环光圈指针</span>
+              <span id="cursor-toggle-label" class="kbd-chip">已开启</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer — Silver-White Lunar Horizon Glow -->
+  <footer class="footer">
+    <div class="footer-glow" aria-hidden="true"></div>
+
+    <div class="footer-inner">
+      <div class="footer-top">
+        <div>
+          <a class="brand" href="#top" data-cursor-hover="true">
+            <svg class="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+              <mask id="lunar-mask-f">
+                <circle cx="16" cy="16" r="13.5" fill="#fff" />
+                <circle cx="21.5" cy="12" r="9.5" fill="#000" />
+              </mask>
+              <g mask="url(#lunar-mask-f)" fill="#ffffff">
+                <rect x="0" y="2" width="32" height="3.2" rx="1.6" transform="rotate(14 16 16)" />
+                <rect x="0" y="7.5" width="32" height="3.2" rx="1.6" transform="rotate(14 16 16)" />
+                <rect x="0" y="13" width="32" height="3.2" rx="1.6" transform="rotate(14 16 16)" />
+                <rect x="0" y="18.5" width="32" height="3.2" rx="1.6" transform="rotate(14 16 16)" />
+                <rect x="0" y="24" width="32" height="3.2" rx="1.6" transform="rotate(14 16 16)" />
+              </g>
+            </svg>
+            <span>supstealer</span>
+          </a>
+          <p class="footer-brand-desc">
+            supstealer.com 个人暗面导航站。以极简光影与有机折射美学构建，部署于 Cloudflare Workers 全球边缘网络。
+          </p>
+          <div class="footer-socials">
+            <a class="social-circle" href="https://github.com" target="_blank" rel="noopener noreferrer" title="GitHub" aria-label="GitHub" data-cursor-hover="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+            </a>
+            <a class="social-circle" href="https://chat.qwen.ai" target="_blank" rel="noopener noreferrer" title="千问" aria-label="千问" data-cursor-hover="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z"/><path d="M19 3v4M21 5h-4"/></svg>
+            </a>
+            <a class="social-circle" href="https://dash.cloudflare.com" target="_blank" rel="noopener noreferrer" title="Cloudflare" aria-label="Cloudflare" data-cursor-hover="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17.5 19H9a7 7 0 1 1 6.7-9h1.8a4.5 4.5 0 1 1 0 9Z"/></svg>
+            </a>
+            <a class="social-circle" href="https://recent.design" target="_blank" rel="noopener noreferrer" title="Recent Design" aria-label="Recent Design" data-cursor-hover="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2v6M12 16v6M4.9 4.9l4.2 4.2M14.9 14.9l4.2 4.2M2 12h6M16 12h6"/></svg>
+            </a>
+            <a class="social-circle" href="#top" title="返回顶部" aria-label="返回顶部" data-cursor-hover="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+            </a>
+          </div>
+        </div>
+
+        <div>
+          <h4 class="footer-col-title">我的空间</h4>
+          <ul class="footer-col-list">
+            <li><a href="https://coin.supstealer.com" target="_blank" rel="noopener noreferrer" data-cursor-hover="true">coin</a></li>
+            <li><a href="https://jp.supstealer.com" target="_blank" rel="noopener noreferrer" data-cursor-hover="true">不背日语</a></li>
+            <li><a href="https://start.supstealer.com" target="_blank" rel="noopener noreferrer" data-cursor-hover="true">start</a></li>
+            <li><a href="https://lecture-2-0.pages.dev" target="_blank" rel="noopener noreferrer" data-cursor-hover="true">lec2.0</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 class="footer-col-title">常用分类</h4>
+          <ul class="footer-col-list">
+            <li><button type="button" data-footer-cat="ai" data-cursor-hover="true">AI 前沿模型</button></li>
+            <li><button type="button" data-footer-cat="dev" data-cursor-hover="true">开发与云端</button></li>
+            <li><button type="button" data-footer-cat="design" data-cursor-hover="true">设计、动效与博客</button></li>
+            <li><button type="button" data-footer-cat="tools" data-cursor-hover="true">效率工具箱</button></li>
+            <li><button type="button" data-footer-cat="read" data-cursor-hover="true">阅读与社区</button></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 class="footer-col-title">灵感参考</h4>
+          <ul class="footer-col-list">
+            <li><a href="https://www.moonshot.cn" target="_blank" rel="noopener noreferrer" data-cursor-hover="true">Moonshot AI</a></li>
+            <li><a href="https://rauno.me" target="_blank" rel="noopener noreferrer" data-cursor-hover="true">Rauno Freiberg</a></li>
+            <li><a href="https://emilkowal.ski" target="_blank" rel="noopener noreferrer" data-cursor-hover="true">Emil Kowalski</a></li>
+            <li><a href="https://antfu.me" target="_blank" rel="noopener noreferrer" data-cursor-hover="true">Anthony Fu</a></li>
+            <li><a href="https://innei.in" target="_blank" rel="noopener noreferrer" data-cursor-hover="true">Innei (Shiro)</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>© 2026 supstealer · supstealer.com</span>
+        <span>Powered by Cloudflare Workers</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Add / Edit Bookmark Modal -->
+  <div id="bm-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-title" class="modal-title">新增自定义书签</h3>
+        <button type="button" id="modal-close" class="modal-close" aria-label="关闭" data-cursor-hover="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="bm-form">
+        <div class="field">
+          <label for="bm-field-name">站点名称</label>
+          <input id="bm-field-name" type="text" required placeholder="例如：我的博客 / Linear" />
+        </div>
+        <div class="field">
+          <label for="bm-field-url">网址 URL</label>
+          <input id="bm-field-url" type="text" required placeholder="https://example.com" />
+        </div>
+        <div class="field">
+          <label for="bm-field-desc">简短描述（可选）</label>
+          <input id="bm-field-desc" type="text" placeholder="一句话说明用途" />
+        </div>
+        <div class="field">
+          <label for="bm-field-cat">所属分类</label>
+          <select id="bm-field-cat">
+            <option value="custom">自定义</option>
+            <option value="mine">我的服务</option>
+            <option value="ai">AI 模型</option>
+            <option value="dev">开发部署</option>
+            <option value="design">设计动效</option>
+            <option value="tools">效率工具</option>
+            <option value="read">阅读社区</option>
+          </select>
+        </div>
+        <div class="modal-footer">
+          <button type="button" id="modal-cancel" class="pill-btn pill-btn--sm" data-cursor-hover="true">取消</button>
+          <button type="submit" class="pill-btn pill-btn--sm active" data-cursor-hover="true">保存书签</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Floating Toast Notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="/data.js?v=4"></script>
+  <script src="/eclipse.js?v=4"></script>
+  <script src="/app.js?v=4"></script>
+</body>
+</html>

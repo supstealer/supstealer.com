@@ -11,19 +11,19 @@ const STORAGE = {
 
 const ENGINES = [
   { id: "google", label: "GOOGLE", url: "https://www.google.com/search?q=" },
-  { id: "kimi", label: "KIMI", url: "https://www.kimi.com/?q=" },
+  { id: "qwen", label: "千问", url: "https://chat.qwen.ai/?q=" },
   { id: "github", label: "GITHUB", url: "https://github.com/search?q=" },
   { id: "bing", label: "BING", url: "https://www.bing.com/search?q=" },
 ];
 
 const DEFAULT_LINKS = [
   { id: "l-home", name: "SUPSTEALER", url: "https://supstealer.com" },
-  { id: "l-jp", name: "JP SYNC", url: "https://jp.supstealer.com" },
-  { id: "l-lecture", name: "LECTURE", url: "https://lecture-2-0.pages.dev" },
-  { id: "l-kimi", name: "KIMI", url: "https://www.kimi.com" },
+  { id: "l-coin", name: "COIN", url: "https://coin.supstealer.com" },
+  { id: "l-jp", name: "不背日语", url: "https://jp.supstealer.com" },
+  { id: "l-lecture", name: "LEC2.0", url: "https://lecture-2-0.pages.dev" },
+  { id: "l-qwen", name: "千问", url: "https://chat.qwen.ai" },
   { id: "l-github", name: "GITHUB", url: "https://github.com/supstealer" },
   { id: "l-cf", name: "CLOUDFLARE", url: "https://dash.cloudflare.com" },
-  { id: "l-recent", name: "RECENT", url: "https://recent.design" },
   { id: "l-claude", name: "CLAUDE", url: "https://claude.ai" },
 ];
 
@@ -83,9 +83,18 @@ function startTelemetryClock() {
 document.addEventListener("DOMContentLoaded", () => {
   startTelemetryClock();
 
+  const rawEng = localStorage.getItem(STORAGE.ENGINE) || "google";
+  const rawLinks = safeParse(localStorage.getItem(STORAGE.LINKS), DEFAULT_LINKS);
+  const migratedLinks = rawLinks.map((l) => {
+    if (l.id === "l-kimi") return { id: "l-qwen", name: "千问", url: "https://chat.qwen.ai" };
+    if (l.id === "l-jp") return { id: "l-jp", name: "不背日语", url: "https://jp.supstealer.com" };
+    if (l.id === "l-lecture") return { id: "l-lecture", name: "LEC2.0", url: "https://lecture-2-0.pages.dev" };
+    if (l.id === "l-recent") return { id: "l-coin", name: "COIN", url: "https://coin.supstealer.com" };
+    return l;
+  });
   const state = {
-    engineId: localStorage.getItem(STORAGE.ENGINE) || "google",
-    links: safeParse(localStorage.getItem(STORAGE.LINKS), DEFAULT_LINKS),
+    engineId: rawEng === "kimi" ? "qwen" : rawEng,
+    links: migratedLinks,
   };
 
   function save() {
@@ -93,11 +102,15 @@ document.addEventListener("DOMContentLoaded", () => {
     localStorage.setItem(STORAGE.LINKS, JSON.stringify(state.links));
   }
 
-  // 1. Mount 3D Coin Flip Stage + Subject HUD Sync
+  // 1. Mount 3D Stage + Subject HUD Sync + Interactive 3D CD Collection Controls
   const tabsWrap = document.getElementById("subject-tabs");
   const metaName = document.getElementById("meta-subject");
   const metaSub = document.getElementById("meta-sub");
   const metaStatus = document.getElementById("meta-status");
+  const metaMotion = document.getElementById("meta-motion");
+  const cdControls = document.getElementById("cd-controls");
+  const cdLayoutBar = document.getElementById("cd-layout-bar");
+  const cdBackBtn = document.getElementById("cd-back-btn");
 
   function renderTabs(activeIdx) {
     tabsWrap.innerHTML = SUBJECTS.map(
@@ -106,16 +119,60 @@ document.addEventListener("DOMContentLoaded", () => {
     ).join("");
   }
 
-  const stage = new CoinFlipStage(
+  function syncCDControls(cdState) {
+    if (!cdControls || !cdLayoutBar || !cdBackBtn) return;
+    const inspecting = cdState.inspectedIndex >= 0;
+    cdLayoutBar.hidden = inspecting;
+    cdBackBtn.hidden = !inspecting;
+    cdLayoutBar.querySelectorAll("[data-cd-layout]").forEach((btn) => {
+      btn.classList.toggle("is-active", btn.dataset.cdLayout === cdState.layout);
+    });
+    if (stage && stage.isCDMode()) {
+      if (inspecting && cdState.inspectedAlbum) {
+        if (metaName) metaName.textContent = `05 // ${cdState.inspectedAlbum.title}`;
+        if (metaSub) metaSub.textContent = `${cdState.inspectedAlbum.artist} · ${cdState.inspectedAlbum.year}`;
+        if (metaStatus) metaStatus.textContent = "CASE OPEN · 360° ORBIT";
+        if (metaMotion) metaMotion.textContent = "DRAG TO INSPECT BACK SHADER";
+      } else {
+        if (metaName) metaName.textContent = "05 // CD-VAULT";
+        if (metaSub) metaSub.textContent = `LAYOUT // ${cdState.layout.toUpperCase()} (9 DISCS)`;
+        if (metaStatus) metaStatus.textContent = "COLLECTION ACTIVE";
+        if (metaMotion) metaMotion.textContent = "SCROLL TO BROWSE · CLICK TO OPEN";
+      }
+    }
+  }
+
+  let stage = null;
+  stage = new CoinFlipStage(
     document.getElementById("stage-canvas"),
     document.getElementById("hud-canvas"),
     (subj, idx) => {
       renderTabs(idx);
-      if (metaName) metaName.textContent = `${subj.code} // ${subj.name}`;
-      if (metaSub) metaSub.textContent = subj.subtitle;
-      if (metaStatus) metaStatus.textContent = subj.status;
-    }
+      const isCD = subj.id === "cdvault";
+      if (cdControls) cdControls.hidden = !isCD;
+      if (!isCD) {
+        if (metaName) metaName.textContent = `${subj.code} // ${subj.name}`;
+        if (metaSub) metaSub.textContent = subj.subtitle;
+        if (metaStatus) metaStatus.textContent = subj.status;
+        if (metaMotion) metaMotion.textContent = "DRAG TO ORBIT · CLICK TO FLIP";
+      }
+    },
+    syncCDControls
   );
+
+  if (cdLayoutBar) {
+    cdLayoutBar.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-cd-layout]");
+      if (!btn) return;
+      stage.setCDLayout(btn.dataset.cdLayout);
+    });
+  }
+
+  if (cdBackBtn) {
+    cdBackBtn.addEventListener("click", () => {
+      stage.exitCDInspect();
+    });
+  }
 
   tabsWrap.addEventListener("click", (e) => {
     const btn = e.target.closest("[data-subj]");
@@ -281,7 +338,11 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     if (e.key === "Escape") {
-      closeModal();
+      if (modal.classList.contains("is-open")) {
+        closeModal();
+      } else if (stage.isCDMode()) {
+        stage.exitCDInspect();
+      }
       return;
     }
 
@@ -295,7 +356,7 @@ document.addEventListener("DOMContentLoaded", () => {
       stage.flipNext();
     } else if (e.key.toLowerCase() === "g") {
       stage.triggerGlitch(1.0, 0.96, 0.25);
-    } else if (/^[1-4]$/.test(e.key)) {
+    } else if (/^[1-5]$/.test(e.key)) {
       stage.setSubject(Number(e.key) - 1, true);
     }
   });

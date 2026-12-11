@@ -4,6 +4,7 @@
 
 import * as THREE from "./vendor/three.module.js";
 import { createCoinTextures, createSDCardTextures } from "./textures.js";
+import { CDCollectionRig } from "./cd-collection.js";
 
 export const SUBJECTS = [
   {
@@ -58,6 +59,14 @@ export const SUBJECTS = [
       { label: "ROOTKIT-6808", anchor: [0.0, 0.0, 0.65], offset: [-42, -8], box: [74, 68] },
       { label: "EXPLOIT-6452", anchor: [-0.95, -1.12, 0.95], offset: [-84, 24], box: [70, 48] },
     ],
+  },
+  {
+    id: "cdvault",
+    code: "05",
+    name: "CD-VAULT",
+    subtitle: "3D JEWEL CASES // IRIDESCENT DISC",
+    status: "COLLECTION ACTIVE",
+    tags: [],
   },
 ];
 
@@ -596,11 +605,12 @@ const POST_FRAGMENT = `
    Main Interactive 3D Stage Controller
    -------------------------------------------------------------------------- */
 export class CoinFlipStage {
-  constructor(canvas, hudCanvas, onSubjectChange) {
+  constructor(canvas, hudCanvas, onSubjectChange, onCDStateChange) {
     this.canvas = canvas;
     this.hudCanvas = hudCanvas;
     this.hudCtx = hudCanvas.getContext("2d");
     this.onSubjectChange = onSubjectChange || (() => {});
+    this.onCDStateChange = onCDStateChange || (() => {});
 
     this.currentIndex = 0;
     this.autoPlay = true;
@@ -693,6 +703,14 @@ export class CoinFlipStage {
       art.visible = i === 0;
       this.pivot.add(art);
     });
+
+    // 5th mode: Interactive 3D CD Collection mounted independently in zero-gravity studio scene
+    this.cdRig = new CDCollectionRig((cdState) => {
+      this.onCDStateChange(cdState);
+    });
+    this.cdRig.group.visible = false;
+    this.cdRig.group.position.set(0, 0.12, 0);
+    this.scene.add(this.cdRig.group);
   }
 
   initPostProcess() {
@@ -729,6 +747,20 @@ export class CoinFlipStage {
     this.postScene.add(quad);
   }
 
+  isCDMode() {
+    return this.currentIndex === 4;
+  }
+
+  setCDLayout(layout) {
+    if (!this.cdRig) return;
+    this.cdRig.setLayout(layout);
+  }
+
+  exitCDInspect() {
+    if (!this.cdRig) return;
+    this.cdRig.exitInspect();
+  }
+
   initInteraction() {
     const stage = this.canvas.parentElement;
 
@@ -740,20 +772,41 @@ export class CoinFlipStage {
       this.lastPtr.y = e.clientY;
     });
 
+    stage.addEventListener(
+      "wheel",
+      (e) => {
+        if (!this.isCDMode()) return;
+        e.preventDefault();
+        this.cdRig.handleWheel(e.deltaY);
+      },
+      { passive: false }
+    );
+
     window.addEventListener("pointermove", (e) => {
       const rect = this.canvas.getBoundingClientRect();
       this.mouseNdc.x = ((e.clientX - rect.left) / Math.max(rect.width, 1)) * 2 - 1;
       this.mouseNdc.y = -(((e.clientY - rect.top) / Math.max(rect.height, 1)) * 2 - 1);
 
+      if (this.isCDMode() && !this.isDragging) {
+        const hit = this.cdRig.handlePointerMove(this.mouseNdc.x, this.mouseNdc.y, this.camera);
+        stage.style.cursor = this.cdRig.inspectedIndex >= 0 ? "grab" : hit ? "pointer" : "default";
+      } else if (!this.isCDMode() && !this.isDragging) {
+        stage.style.cursor = "grab";
+      }
+
       if (!this.isDragging) return;
       const dx = e.clientX - this.lastPtr.x;
       const dy = e.clientY - this.lastPtr.y;
-      if (Math.hypot(dx, dy) > 3) this.dragMoved = true;
+      if (Math.hypot(dx, dy) > 4) this.dragMoved = true;
 
-      this.velY = dx * 0.0085;
-      this.velX = dy * 0.0065;
-      this.rotY += dx * 0.011;
-      this.rotX = Math.max(-1.05, Math.min(1.05, this.rotX + dy * 0.009));
+      if (this.isCDMode()) {
+        this.cdRig.handleDrag(dx, dy);
+      } else {
+        this.velY = dx * 0.0085;
+        this.velX = dy * 0.0065;
+        this.rotY += dx * 0.011;
+        this.rotX = Math.max(-1.05, Math.min(1.05, this.rotX + dy * 0.009));
+      }
 
       this.lastPtr.x = e.clientX;
       this.lastPtr.y = e.clientY;
@@ -761,8 +814,12 @@ export class CoinFlipStage {
 
     window.addEventListener("pointerup", () => {
       if (this.isDragging && !this.dragMoved) {
-        // Clicking directly on the 3D subject triggers a kinetic coin flip & cut!
-        this.flipNext();
+        if (this.isCDMode()) {
+          this.cdRig.handleClick(this.mouseNdc.x, this.mouseNdc.y, this.camera);
+        } else {
+          // Clicking directly on the 3D subject triggers a kinetic coin flip & cut!
+          this.flipNext();
+        }
       }
       this.isDragging = false;
     });
@@ -802,32 +859,40 @@ export class CoinFlipStage {
   }
 
   setSubject(idx, withFlip = true) {
-    const next = ((idx % this.artifacts.length) + this.artifacts.length) % this.artifacts.length;
+    const total = SUBJECTS.length;
+    const next = ((idx % total) + total) % total;
     this.lastSwitchTime = performance.now();
 
-    if (withFlip) {
-      // Dramatic Coin Flip spin impulse + white-flash / cyan strobe cut
-      this.flipImpulseY = 0.34;
-      this.flipImpulseX = (Math.random() - 0.5) * 0.14;
-      this.triggerGlitch(1.0, next % 2 === 0 ? 0.95 : 0.45, 0.92);
-
-      setTimeout(() => {
-        this.artifacts.forEach((a, i) => (a.visible = i === next));
-        this.currentIndex = next;
-        // Snap onto a flattering front-facing 3/4 showcase angle after the strobe cut
+    const applyVisibility = () => {
+      const cdActive = next === 4;
+      this.pivot.visible = !cdActive;
+      this.artifacts.forEach((a, i) => (a.visible = !cdActive && i === next));
+      this.cdRig.group.visible = cdActive;
+      this.currentIndex = next;
+      if (!cdActive) {
         this.rotY = next === 3 ? 0.52 : -0.22;
         this.rotX = next === 3 ? 0.26 : 0.08;
-        this.onSubjectChange(SUBJECTS[this.currentIndex], this.currentIndex);
-      }, 95);
-    } else {
-      this.artifacts.forEach((a, i) => (a.visible = i === next));
-      this.currentIndex = next;
+      } else {
+        this.cdRig.exitInspect();
+      }
       this.onSubjectChange(SUBJECTS[this.currentIndex], this.currentIndex);
+      if (cdActive) this.onCDStateChange(this.cdRig.getState());
+    };
+
+    if (withFlip) {
+      this.flipImpulseY = 0.34;
+      this.flipImpulseX = (Math.random() - 0.5) * 0.14;
+      this.triggerGlitch(next === 4 ? 0.55 : 1.0, next % 2 === 0 ? 0.85 : 0.45, next === 4 ? 0.35 : 0.92);
+      setTimeout(applyVisibility, 95);
+    } else {
+      applyVisibility();
     }
   }
 
   flipNext() {
-    this.setSubject(this.currentIndex + 1, true);
+    // When cycling inside the 4 classic artifacts, cycle 0->1->2->3->0 (or from CD Vault back to 0)
+    const next = this.isCDMode() ? 0 : (this.currentIndex + 1) % 4;
+    this.setSubject(next, true);
   }
 
   toggleAuto() {
@@ -850,8 +915,17 @@ export class CoinFlipStage {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
 
+    if (this.isCDMode()) {
+      ctx.restore();
+      return;
+    }
+
     const subject = SUBJECTS[this.currentIndex];
     const activeArt = this.artifacts[this.currentIndex];
+    if (!activeArt) {
+      ctx.restore();
+      return;
+    }
     activeArt.updateWorldMatrix(true, false);
 
     const glitchJitter = this.fx.glitch * 12;
@@ -978,51 +1052,53 @@ export class CoinFlipStage {
     const elapsed = this.clock.elapsedTime;
     const now = performance.now();
 
-    // Periodic ambient cyan/scanline glitch bursts matching reference motion study rhythm
-    if (now > this.nextAmbientGlitch) {
+    // Periodic ambient cyan/scanline glitch bursts (disabled in pure CD Vault mode)
+    if (!this.isCDMode() && now > this.nextAmbientGlitch) {
       this.nextAmbientGlitch = now + 2600 + Math.random() * 2400;
       const isCyan = Math.random() > 0.35;
       this.triggerGlitch(0.55 + Math.random() * 0.35, isCyan ? 0.82 : 0.15, 0);
     }
 
-    // Auto-choreographed sequence through all 4 3D artifacts
-    if (this.autoPlay && !this.isDragging && now - this.lastSwitchTime > this.autoIntervalMs) {
+    // Auto-choreographed sequence through the 4 classic artifacts (paused in CD Vault mode)
+    if (this.autoPlay && !this.isCDMode() && !this.isDragging && now - this.lastSwitchTime > this.autoIntervalMs) {
       this.flipNext();
     }
 
-    // Smooth rotational momentum + hero poise per artifact
-    if (!this.isDragging) {
-      if (this.currentIndex === 0 || this.currentIndex === 3) {
-        // Coin & Wireframe Cube do full 360-degree continuous orbital showcase spins
-        this.rotY += 0.0075 + this.velY + this.flipImpulseY;
-      } else {
-        // SD Card & Torus Portal gently oscillate around hero frontal 3/4 view so details stay legible
-        const swayTarget = Math.sin(elapsed * 0.72) * 0.42;
-        this.rotY += (swayTarget - this.rotY) * 0.045 + this.velY + this.flipImpulseY;
+    if (this.isCDMode()) {
+      this.cdRig.update(dt, elapsed);
+    } else {
+      // Smooth rotational momentum + hero poise per artifact
+      if (!this.isDragging) {
+        if (this.currentIndex === 0 || this.currentIndex === 3) {
+          this.rotY += 0.0075 + this.velY + this.flipImpulseY;
+        } else {
+          const swayTarget = Math.sin(elapsed * 0.72) * 0.42;
+          this.rotY += (swayTarget - this.rotY) * 0.045 + this.velY + this.flipImpulseY;
+        }
+        this.rotX += this.velX + this.flipImpulseX;
+        this.velY *= 0.94;
+        this.velX *= 0.92;
+        this.flipImpulseY *= 0.86;
+        this.flipImpulseX *= 0.86;
+        const baseX = this.currentIndex === 3 ? 0.26 : 0.08;
+        const targetX = baseX + this.mouseNdc.y * 0.16;
+        this.rotX += (targetX - this.rotX) * 0.045;
       }
-      this.rotX += this.velX + this.flipImpulseX;
-      this.velY *= 0.94;
-      this.velX *= 0.92;
-      this.flipImpulseY *= 0.86;
-      this.flipImpulseX *= 0.86;
-      const baseX = this.currentIndex === 3 ? 0.26 : 0.08;
-      const targetX = baseX + this.mouseNdc.y * 0.16;
-      this.rotX += (targetX - this.rotX) * 0.045;
-    }
 
-    // Apply subtle floating levitation + mouse parallax
-    this.pivot.position.y = Math.sin(elapsed * 1.45) * 0.06 + 0.14;
-    this.pivot.position.x = this.mouseNdc.x * 0.12;
-    this.pivot.rotation.y = this.rotY + this.mouseNdc.x * 0.14;
-    this.pivot.rotation.x = this.rotX;
+      this.pivot.position.y = Math.sin(elapsed * 1.45) * 0.06 + 0.14;
+      this.pivot.position.x = this.mouseNdc.x * 0.12;
+      this.pivot.rotation.y = this.rotY + this.mouseNdc.x * 0.14;
+      this.pivot.rotation.x = this.rotX;
 
-    // Update artifact-specific internal sub-animations
-    const activeArt = this.artifacts[this.currentIndex];
-    if (activeArt.userData.baseTilt) {
-      activeArt.rotation.copy(activeArt.userData.baseTilt);
-    }
-    if (activeArt.userData.update) {
-      activeArt.userData.update(elapsed);
+      const activeArt = this.artifacts[this.currentIndex];
+      if (activeArt) {
+        if (activeArt.userData.baseTilt) {
+          activeArt.rotation.copy(activeArt.userData.baseTilt);
+        }
+        if (activeArt.userData.update) {
+          activeArt.userData.update(elapsed);
+        }
+      }
     }
 
     // Decay glitch / cyan / white-flash envelopes crisply
@@ -1038,13 +1114,17 @@ export class CoinFlipStage {
     this.postMat.uniforms.uCyan.value = this.fx.cyan;
     this.postMat.uniforms.uFlash.value = this.fx.flash;
 
-    // Pass 1: Render 3D PBR scene into offscreen renderTarget
-    this.renderer.setRenderTarget(this.renderTarget);
-    this.renderer.render(this.scene, this.camera);
+    // Pass 1 & 2: Render pure studio PBR in CD-VAULT mode (unless explicit glitch pulse), else run Cyber-HUD glitch post-process
+    if (this.isCDMode() && this.fx.glitch < 0.01 && this.fx.cyan < 0.01 && this.fx.flash < 0.01) {
+      this.renderer.setRenderTarget(null);
+      this.renderer.render(this.scene, this.camera);
+    } else {
+      this.renderer.setRenderTarget(this.renderTarget);
+      this.renderer.render(this.scene, this.camera);
 
-    // Pass 2: Composite through custom Glitch/Cyan/Strobe GLSL shader onto screen
-    this.renderer.setRenderTarget(null);
-    this.renderer.render(this.postScene, this.postCamera);
+      this.renderer.setRenderTarget(null);
+      this.renderer.render(this.postScene, this.postCamera);
+    }
 
     // Pass 3: Synchronized 3D-projected HUD telemetry brackets & labels
     this.renderHUD(elapsed);

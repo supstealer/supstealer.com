@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/styles.css?v=3" />
 </head>
 <body>
   <!-- Full-Viewport Pitch-Black 3D Motion Study Stage -->
@@ -57,12 +57,23 @@
     </div>
     <div class="meta-item">
       <span class="meta-k">MOTION</span>
-      <span class="meta-v">DRAG TO ORBIT · CLICK TO FLIP</span>
+      <span id="meta-motion" class="meta-v">DRAG TO ORBIT · CLICK TO FLIP</span>
     </div>
   </aside>
 
   <!-- Bottom Floating Cyber-HUD Command Dock -->
   <section class="hud-dock" aria-label="快速搜索与快捷入口">
+    <!-- Minimal Frosted Pill Controls for 05 CD-VAULT (sits cleanly above command bar with zero overlap) -->
+    <div id="cd-controls" class="cd-controls" aria-label="3D CD Collection Controls" hidden>
+      <div id="cd-layout-bar" class="cd-pill-bar" role="tablist" aria-label="CD Collection Layouts">
+        <button type="button" class="cd-pill-btn is-active" data-cd-layout="skewed">Skewed</button>
+        <button type="button" class="cd-pill-btn" data-cd-layout="wave">Wave</button>
+        <button type="button" class="cd-pill-btn" data-cd-layout="shelf">Shelf</button>
+        <button type="button" class="cd-pill-btn" data-cd-layout="arc">Arc</button>
+      </div>
+      <button type="button" id="cd-back-btn" class="cd-pill-bar cd-back-btn" hidden>← Back</button>
+    </div>
+
     <div class="cmd-shell">
       <span class="cmd-prompt">&gt;_</span>
       <input
@@ -80,7 +91,7 @@
 
     <nav id="links-row" class="links-row" aria-label="快捷书签"></nav>
 
-    <div class="dock-hint">DRAG 3D OBJECT TO ROTATE · CLICK / SPACE TO FLIP · KEYS 1–4 SWITCH ARTIFACTS · [G] GLITCH PULSE</div>
+    <div class="dock-hint">DRAG 3D OBJECT TO ROTATE · CLICK / SPACE TO FLIP · KEYS 1–5 SWITCH ARTIFACTS ([5] 3D CD VAULT) · [G] GLITCH</div>
   </section>
 
   <!-- Add Quick Link Modal -->
@@ -110,6 +121,6 @@
   <!-- Telemetry Toast -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="/app.js"></script>
+  <script type="module" src="/app.js?v=3"></script>
 </body>
 </html>
