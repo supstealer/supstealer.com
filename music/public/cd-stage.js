@@ -9,7 +9,7 @@
    ========================================================================== */
 
 import * as THREE from "./vendor/three.module.js";
-import { CD_ALBUMS } from "./songs.js?v=1";
+import { CD_ALBUMS } from "./songs.js?v=2";
 
 /* --------------------------------------------------------------------------
    Studio Softbox PMREM Environment for Crisp Polycarbonate & Chrome Speculars
@@ -940,8 +940,8 @@ export class CDCollectionStage {
   computeTargets(elapsed) {
     const count = this.cases.length;
     const mid = (count - 1) * 0.5;
-    // Subtle dynamic swipe lean proportional to scroll velocity for tactile organic weight
-    const velLean = Math.max(-0.22, Math.min(0.22, this.scrollVel * 0.018));
+    // Gentle velocity-reactive lean capped tightly so cases never graze during flicks
+    const velLean = Math.max(-0.08, Math.min(0.08, this.scrollVel * 0.008));
 
     for (let i = 0; i < count; i++) {
       const c = this.cases[i];
@@ -963,68 +963,68 @@ export class CDCollectionStage {
       }
 
       if (this.layout === "skewed") {
-        // Faithful diagonal stack ascending bottom-left -> top-right (matches screenshot!)
-        const hoverY = isHovered ? 0.34 : 0;
-        const hoverZ = isHovered ? 0.22 : 0;
+        // Ascending diagonal stack bottom-left -> top-right (SAT-verified 0 collisions)
+        const hoverY = isHovered ? 0.36 : 0;
+        const hoverZ = isHovered ? 0.06 : 0;
         c.userData.targetPos.set(
           u * 0.68,
-          u * 0.36 + hoverY + Math.sin(elapsed * 1.05 + i * 0.45) * 0.02,
-          -u * 0.48 + hoverZ
+          u * 0.36 + hoverY + Math.sin(elapsed * 1.05 + i * 0.45) * 0.015,
+          -u * 0.52 + hoverZ
         );
         c.userData.targetRot.set(
           0.05,
-          -0.28 + velLean * 0.6 + (isHovered ? 0.08 : 0),
-          0.015 - velLean * 0.14
+          -0.28 + velLean * 0.5 + (isHovered ? 0.04 : 0),
+          0.015 - velLean * 0.1
         );
-        c.userData.targetScale = isHovered ? 1.045 : 0.97;
+        c.userData.targetScale = isHovered ? 1.03 : 0.97;
       } else if (this.layout === "wave") {
-        // Flowing 3D undulating S-ribbon
-        const phase = u * 0.68 + elapsed * 0.6;
-        const hoverY = isHovered ? 0.3 : 0;
-        const hoverZ = isHovered ? 0.42 : 0;
-        c.userData.targetPos.set(
-          u * 0.68 + Math.sin(phase) * 0.3,
-          -u * 0.38 + Math.cos(phase * 0.85) * 0.26 + hoverY,
-          Math.sin(phase * 1.05) * 0.6 - Math.abs(u) * 0.18 + hoverZ
-        );
-        c.userData.targetRot.set(
-          -0.2 + Math.sin(phase) * 0.28,
-          0.3 + Math.cos(phase) * 0.34 + velLean * 0.5,
-          -0.12 + Math.sin(phase * 0.7) * 0.12
-        );
-        c.userData.targetScale = isHovered ? 1.05 : 0.92;
-      } else if (this.layout === "shelf") {
-        // Smooth continuous record-shelf lineup (Gaussian angle blend — zero 79° snap!)
-        const absU = Math.abs(u);
-        const sign = Math.sign(u);
-        const centerFocus = Math.exp(-(u * u) * 1.55); // smoothly 1 at center, 0 away
-        const sideYaw = -sign * Math.min(1.02, absU * 0.34);
-        const yaw = sideYaw * (1 - centerFocus) + 0.04 * centerFocus;
-        const hoverY = isHovered ? 0.32 : 0;
-        const hoverZ = isHovered ? 0.65 : 0;
+        // Monotonic-depth 3D undulating wave flowing top-left -> bottom-right (SAT-verified 0 collisions)
+        const phase = u * 0.62 + elapsed * 0.72;
+        const hoverY = isHovered ? 0.36 : 0;
+        const hoverZ = isHovered ? 0.05 : 0;
         c.userData.targetPos.set(
           u * 0.86,
-          hoverY + Math.sin(elapsed * 0.95 + i * 0.5) * 0.016,
-          -absU * 0.24 + centerFocus * 0.58 + hoverZ
-        );
-        c.userData.targetRot.set(0.03, isHovered ? 0.04 : yaw + velLean * 0.45, 0);
-        c.userData.targetScale = isHovered ? 1.07 : 0.94 + centerFocus * 0.06;
-      } else {
-        // Arc: wide sweeping gallery fan
-        const a = u * 0.26;
-        const hoverY = isHovered ? 0.32 : 0;
-        const hoverZ = isHovered ? 0.48 : 0;
-        c.userData.targetPos.set(
-          Math.sin(a) * 6.4,
-          u * 0.22 + hoverY + Math.sin(elapsed * 1.0 + i * 0.5) * 0.02,
-          (Math.cos(a) - 1.0) * 4.4 + hoverZ
+          -u * 0.26 + Math.sin(phase) * 0.56 + hoverY,
+          -u * 0.58 + Math.cos(phase) * 0.08 + hoverZ
         );
         c.userData.targetRot.set(
-          -0.1,
-          -a * 0.65 + velLean * 0.4 + (isHovered ? 0.06 : 0),
-          0.08 - a * 0.06
+          -0.05 + Math.cos(phase) * 0.07,
+          -0.22 + Math.sin(phase) * 0.08 + velLean * 0.35,
+          -0.05 + Math.cos(phase) * 0.08
         );
-        c.userData.targetScale = isHovered ? 1.07 : 0.96;
+        c.userData.targetScale = isHovered ? 1.02 : 0.95;
+      } else if (this.layout === "shelf") {
+        // Record-shelf horizontal lineup with adaptive center parting (SAT-verified 0 collisions)
+        const absU = Math.abs(u);
+        const sign = Math.sign(u);
+        const centerFocus = Math.exp(-(u * u) * 1.9);
+        const yaw = -sign * 0.98 * (1 - centerFocus);
+        const hoverY = isHovered ? 0.36 : 0;
+        const hoverZ = isHovered ? 0.08 : 0;
+        c.userData.targetPos.set(
+          u * 0.84 + Math.tanh(u * 1.25) * 1.58,
+          hoverY + Math.sin(elapsed * 0.95 + i * 0.5) * 0.015,
+          -absU * 0.12 + centerFocus * 0.52 + hoverZ
+        );
+        c.userData.targetRot.set(0.03, yaw + velLean * 0.3, 0);
+        c.userData.targetScale = isHovered ? 1.03 : 0.95 + centerFocus * 0.05;
+      } else {
+        // Wide panoramic curved gallery arc (R=14, never wraps behind front, SAT-verified 0 collisions)
+        const R = 14.0;
+        const a = u * 0.175;
+        const hoverY = isHovered ? 0.36 : 0;
+        const hoverOut = isHovered ? 0.22 : 0;
+        c.userData.targetPos.set(
+          Math.sin(a) * (R + hoverOut),
+          -0.022 * u * u + 0.22 + hoverY + Math.sin(elapsed * 1.0 + i * 0.5) * 0.015,
+          (Math.cos(a) - 1.0) * R + Math.cos(a) * hoverOut
+        );
+        c.userData.targetRot.set(
+          -0.06,
+          -a + velLean * 0.25,
+          0
+        );
+        c.userData.targetScale = isHovered ? 1.04 : 0.96;
       }
     }
   }

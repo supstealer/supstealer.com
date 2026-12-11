@@ -1,5 +1,5 @@
 /* ==========================================================================
-   SUPSTEALER // 我的歌单 — Pure Obsidian Studio & Frosted Glass Controls
+   我的歌单 — Pure Obsidian Studio & Monochrome Frosted Glass Controls
    ========================================================================== */
 
 :root {
@@ -21,6 +21,12 @@
   box-sizing: border-box;
   margin: 0;
   padding: 0;
+}
+
+/* Guarantee hidden works consistently across HTML & inline SVG elements */
+[hidden],
+svg[hidden] {
+  display: none !important;
 }
 
 html,
@@ -97,11 +103,11 @@ button {
 }
 
 .disc-pulse {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #7dd3fc, #c084fc);
-  box-shadow: 0 0 12px rgba(125, 211, 252, 0.75);
+  background: #ffffff;
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.72);
 }
 
 .brand-title {
@@ -131,7 +137,8 @@ button {
 }
 
 .hover-caption.is-highlight {
-  color: rgba(255, 255, 255, 0.92);
+  color: rgba(255, 255, 255, 0.94);
+  font-weight: 500;
 }
 
 .top-links {
@@ -182,10 +189,6 @@ button {
   gap: 10px;
   pointer-events: auto;
   max-width: 100%;
-}
-
-.dock-cluster[hidden] {
-  display: none !important;
 }
 
 .glass-pill {
@@ -273,9 +276,10 @@ button {
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  display: grid;
-  place-items: center;
-  color: rgba(255, 255, 255, 0.82);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255, 255, 255, 0.86);
   flex-shrink: 0;
   transition: background-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
 }
@@ -283,6 +287,7 @@ button {
 .ctrl-icon svg {
   width: 16px;
   height: 16px;
+  display: block;
 }
 
 .ctrl-icon:hover {
@@ -298,7 +303,7 @@ button {
 }
 
 .play-btn:hover {
-  background: #e2e8f0;
+  background: #e5e5e5;
   color: #050608;
   transform: scale(1.05);
 }
@@ -335,7 +340,7 @@ button {
   flex-shrink: 0;
 }
 
-/* Equalizer 3-bar animation */
+/* Monochrome Pure-White Equalizer 3-bar animation */
 .eq-bars {
   display: inline-flex;
   align-items: flex-end;
@@ -349,7 +354,7 @@ button {
   width: 2.5px;
   height: 3px;
   border-radius: 2px;
-  background: #7dd3fc;
+  background: #ffffff;
   transition: height 0.2s ease;
 }
 
@@ -380,7 +385,7 @@ button {
   flex: 1;
   height: 4px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.18);
   cursor: pointer;
   overflow: hidden;
 }
@@ -389,7 +394,7 @@ button {
   width: 0%;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, #7dd3fc, #c084fc);
+  background: #ffffff;
   transition: width 0.12s linear;
 }
 

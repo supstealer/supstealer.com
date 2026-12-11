@@ -17,10 +17,10 @@ const TRACK_MAP = {
     cover: "https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/3e/fc/be/3efcbe87-236a-ad35-98c0-b075cd95a1b4/6976364784976.jpg/600x600bb.jpg",
     preview: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/b6/95/0a/b6950a72-059c-ad0b-4ad2-19454d958c93/mzaf_6246882010523452323.plus.aac.p.m4a",
   },
-  "1722409794": {
-    id: "chengaiying",
-    cover: "https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/3e/fc/be/3efcbe87-236a-ad35-98c0-b075cd95a1b4/6976364784976.jpg/600x600bb.jpg",
-    preview: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/c1/97/00/c1970011-e686-1c7d-e944-328314210591/mzaf_7552829518702371875.plus.aac.p.m4a",
+  "1722413132": {
+    id: "nanfangguniang",
+    cover: "https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/62/d1/b5/62d1b511-a0f3-268a-2686-907f78af28c7/6976364784945.jpg/600x600bb.jpg",
+    preview: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/04/93/30/04933084-2678-1cc0-8ccd-5657db7335a0/mzaf_16105607191223810445.plus.aac.p.m4a",
   },
   "1808896555": {
     id: "guoyuanchao",
@@ -52,15 +52,15 @@ const TRACK_MAP = {
     cover: "https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/d0/77/fc/d077fcf8-6a17-e7ea-6c91-6cf40ad39d81/825646245383.jpg/600x600bb.jpg",
     preview: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/4c/02/8e/4c028e61-72a8-2711-f0e2-9ebe4ae72f62/mzaf_13507378831979637287.plus.aac.p.m4a",
   },
-  "201549866": {
-    id: "renzhi",
-    cover: "https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/91/87/f5/9187f5de-adb7-6213-9f4b-f72566622ea5/mzi.qnbgyfsj.jpg/600x600bb.jpg",
-    preview: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/84/f0/88/84f0882e-104b-7a32-1d04-b44f282cf472/mzaf_8412765043836454145.plus.aac.p.m4a",
+  "1834198919": {
+    id: "huaidehaoren",
+    cover: "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/4a/ea/32/4aea3283-2bcf-c075-ad2d-c48bf6e19dcd/cover.jpg/600x600bb.jpg",
+    preview: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/1a/e7/cb/1ae7cbe8-c5aa-2d6a-bed4-f11562d557f0/mzaf_18262613146142560486.plus.aac.p.m4a",
   },
-  "1787929825": {
-    id: "yanyuan",
-    cover: "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/ba/1e/51/ba1e5106-db66-af4a-f704-cb0bfd2b3063/9787798506518.jpg/600x600bb.jpg",
-    preview: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/f0/8c/91/f08c91dd-8f37-66ad-4737-e4ba583933ea/mzaf_8617387820626563615.plus.aac.p.m4a",
+  "1788255156": {
+    id: "qishi",
+    cover: "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/40/2c/54/402c5424-5c68-a0b7-d56f-90b5d810c1f9/9787798504262.jpg/600x600bb.jpg",
+    preview: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/df/7e/3e/df7e3ed8-0c9d-d4aa-49d8-1e80a2483e84/mzaf_6135732603688131590.plus.aac.p.m4a",
   },
   "1421693331": {
     id: "xiaoban",
@@ -72,20 +72,20 @@ const TRACK_MAP = {
     cover: "https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/35/d7/2a/35d72a0a-7e0c-fc2d-b2da-4bd030219997/190296501159.jpg/600x600bb.jpg",
     preview: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/58/07/3b/58073b3d-0757-5c14-454f-26fc54b4925f/mzaf_10536451132764070294.plus.aac.p.m4a",
   },
-  "1438536444": {
-    id: "nianshaoyouwei",
-    cover: "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/2c/3f/48/2c3f48f3-763c-b543-be86-8a52475fd71a/190295528768.jpg/600x600bb.jpg",
-    preview: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/76/2b/57/762b5722-ac29-3e44-8d0e-c06c13327e36/mzaf_10923013706107243189.plus.aac.p.m4a",
+  "1308479650": {
+    id: "jieyan",
+    cover: "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/7b/73/97/7b7397d8-9b12-aa2c-6367-dea4b90e37ee/190295709457.jpg/600x600bb.jpg",
+    preview: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/65/83/5e/65835e4b-5ffd-5a92-1fc6-16016dad3374/mzaf_12602620791260626613.plus.aac.p.m4a",
   },
-  "151338480": {
-    id: "kexibushini",
-    cover: "https://is1-ssl.mzstatic.com/image/thumb/Features125/v4/ac/26/c6/ac26c690-047f-4058-bdb7-4383431b1693/dj.hlocweys.jpg/600x600bb.jpg",
-    preview: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/55/d5/04/55d50488-e60c-4297-2da6-cd9ebd924b91/mzaf_13948765356972938566.plus.aac.p.m4a",
+  "1462400556": {
+    id: "manleng",
+    cover: "https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/5a/0d/15/5a0d150d-124a-ed96-abaa-98f57e733938/19UMGIM39997.rgb.jpg/600x600bb.jpg",
+    preview: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/4f/88/1d/4f881dff-3c09-3cc9-a547-5612cc2cdf9d/mzaf_9945908460251030382.plus.aac.p.m4a",
   },
-  "1788007696": {
-    id: "keximeiruguo",
-    cover: "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/57/5a/1b/575a1bc9-ca86-7549-e873-b55663ba6276/4711508105925.jpg/600x600bb.jpg",
-    preview: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/e1/3c/cb/e13ccb07-e70d-3ca3-bdf1-04845064c053/mzaf_7303736522312605913.plus.aac.p.m4a",
+  "1669406726": {
+    id: "daerwen",
+    cover: "https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/77/5b/f8/775bf888-146e-24a1-f9ff-2faa99600fd3/4711099716654.jpg/600x600bb.jpg",
+    preview: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/4c/30/fb/4c30fbc8-7e3d-07c2-dec0-1bf4008b35af/mzaf_13506935775838446747.plus.aac.p.m4a",
   },
 };
 
@@ -126,7 +126,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
-    // 1. Official Apple Music 30s chorus preview audio proxy (Range support + edge cache)
+    // 1. Official Apple Music preview audio proxy (Range support + edge cache)
     if (url.pathname.startsWith("/api/audio/")) {
       const trackId = url.pathname.slice("/api/audio/".length).replace(/[^0-9]/g, "");
       const meta = TRACK_MAP[trackId];

@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>我的歌单 · SUPSTEALER 3D CD Collection</title>
-  <meta name="description" content="Supstealer 个人 3D 实体唱片收藏馆 — 17 张华语经典专辑，支持多排列视图、360° 折射光盘检视与开盒高潮试听" />
+  <title>我的歌单</title>
+  <meta name="description" content="我的歌单 — 3D 实体唱片收藏馆" />
   <meta name="theme-color" content="#000000" />
-  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=1" />
+  <link rel="stylesheet" href="/styles.css?v=2" />
 </head>
 <body>
   <!-- Full-Viewport Pure Obsidian 3D CD Stage -->
@@ -26,7 +26,7 @@
         <h1 class="brand-title">我的歌单</h1>
         <span class="brand-count" id="disc-count">17 DISCS</span>
       </div>
-      <div class="hover-caption" id="hover-caption" aria-live="polite">拖拽或滚轮浏览唱片 · 点击开盒试听高潮片段</div>
+      <div class="hover-caption" id="hover-caption" aria-live="polite">拖拽或滚轮浏览 · 点击开盒试听</div>
     </div>
 
     <div class="top-links">
@@ -36,7 +36,7 @@
 
   <!-- Bottom Floating Frosted Controls (Collection Layouts OR Opened CD Player) -->
   <footer class="bottom-dock">
-    <!-- Mode A: Collection Layout Switcher (matches recent.design minimal pill) -->
+    <!-- Mode A: Collection Layout Switcher -->
     <div id="layout-dock" class="dock-cluster">
       <div id="layout-bar" class="glass-pill layout-bar" role="tablist" aria-label="唱片排列方式">
         <button type="button" class="pill-tab is-active" data-layout="skewed" role="tab" aria-selected="true">Skewed</button>
@@ -44,7 +44,7 @@
         <button type="button" class="pill-tab" data-layout="shelf" role="tab" aria-selected="false">Shelf</button>
         <button type="button" class="pill-tab" data-layout="arc" role="tab" aria-selected="false">Arc</button>
       </div>
-      <div class="dock-hint">DRAG / SCROLL 浏览 · CLICK 开盒播放高潮 · 1–4 切换排列</div>
+      <div class="dock-hint">DRAG / SCROLL 浏览 · CLICK 开盒试听 · 1–4 切换排列</div>
     </div>
 
     <!-- Mode B: Opened CD Case Audio Player & Orbit Controls -->
@@ -60,7 +60,7 @@
 
         <button type="button" id="btn-play" class="ctrl-icon play-btn" title="播放 / 暂停 [Space]" aria-label="播放或暂停">
           <svg id="icon-play" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v13.72a1 1 0 0 0 1.53.85l10.86-6.86a1 1 0 0 0 0-1.7L9.53 4.29A1 1 0 0 0 8 5.14z"/></svg>
-          <svg id="icon-pause" viewBox="0 0 24 24" fill="currentColor" hidden><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
+          <svg id="icon-pause" viewBox="0 0 24 24" fill="currentColor" hidden><path d="M6.5 5h3.5v14H6.5zm7.5 0h3.5v14H14z"/></svg>
         </button>
 
         <button type="button" id="btn-next" class="ctrl-icon" title="下一张 [→]" aria-label="下一张唱片">
@@ -78,7 +78,7 @@
             <div id="progress-track" class="progress-track" role="slider" aria-label="播放进度" tabindex="0">
               <div id="progress-fill" class="progress-fill"></div>
             </div>
-            <span id="time-dur" class="time-txt">0:30</span>
+            <span id="time-dur" class="time-txt">1:00</span>
           </div>
         </div>
 
@@ -87,13 +87,13 @@
           <svg id="icon-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" hidden><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
         </button>
       </div>
-      <div class="dock-hint">拖拽 360° 检视正反彩虹光盘 · SPACE 暂停/播放 · ← / → 切歌 · ESC 返回</div>
+      <div class="dock-hint">拖拽 360° 检视正反光盘 · SPACE 暂停/播放 · ← / → 切歌 · ESC 返回</div>
     </div>
   </footer>
 
   <!-- Subtle Toast -->
   <div id="toast" class="toast glass-pill" role="status" aria-live="polite"></div>
 
-  <script type="module" src="/app.js?v=1"></script>
+  <script type="module" src="/app.js?v=2"></script>
 </body>
 </html>

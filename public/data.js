@@ -144,7 +144,7 @@ window.SUP_DATA = {
     "coin.supstealer.com": "/favicons/coin.supstealer.com.svg",
     "jp.supstealer.com": "/favicons/jp.supstealer.com.svg",
     "start.supstealer.com": "/favicons/start.supstealer.com.svg",
-    "music.supstealer.com": "/favicons/music.supstealer.com.svg",
+    "music.supstealer.com": "/favicons/music.supstealer.com.svg?v=2",
     "lecture-2-0.pages.dev": "/favicons/lecture-2-0.pages.dev.png",
     "dash.cloudflare.com": "/favicons/dash.cloudflare.com.png",
     "chat.qwen.ai": "/favicons/chat.qwen.ai.png",
