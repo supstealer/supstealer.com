@@ -52,10 +52,10 @@ const TRACK_MAP = {
     cover: "https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/d0/77/fc/d077fcf8-6a17-e7ea-6c91-6cf40ad39d81/825646245383.jpg/600x600bb.jpg",
     preview: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/4c/02/8e/4c028e61-72a8-2711-f0e2-9ebe4ae72f62/mzaf_13507378831979637287.plus.aac.p.m4a",
   },
-  "1834198919": {
-    id: "huaidehaoren",
-    cover: "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/4a/ea/32/4aea3283-2bcf-c075-ad2d-c48bf6e19dcd/cover.jpg/600x600bb.jpg",
-    preview: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/1a/e7/cb/1ae7cbe8-c5aa-2d6a-bed4-f11562d557f0/mzaf_18262613146142560486.plus.aac.p.m4a",
+  "6774679028": {
+    id: "huainvhai",
+    cover: "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/c6/48/c7/c648c73f-6d47-cd5a-35de-12585c5bd2d0/8433391720066.jpg/600x600bb.jpg",
+    preview: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/f8/8f/2e/f88f2e7c-ee05-abb9-c50e-0d8e86cce1c7/mzaf_354050505497100766.plus.aac.p.m4a",
   },
   "1788255156": {
     id: "qishi",

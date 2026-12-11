@@ -308,6 +308,23 @@ button {
   transform: scale(1.05);
 }
 
+/* Explicit CSS state switching on HTMLButtonElement (100% reliable across SVG icons) */
+#btn-play.is-playing #icon-play {
+  display: none;
+}
+
+#btn-play:not(.is-playing) #icon-pause {
+  display: none;
+}
+
+#btn-mute.is-muted #icon-vol {
+  display: none;
+}
+
+#btn-mute:not(.is-muted) #icon-muted {
+  display: none;
+}
+
 .track-meta {
   display: flex;
   flex-direction: column;

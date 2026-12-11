@@ -1,17 +1,14 @@
 /* ==========================================================================
-   我的歌单 — UI & 1-Minute Seamless Chorus Audio Playback Controller
+   我的歌单 — UI & Smooth Perceptual Fade-In Chorus Audio Controller
    ========================================================================== */
 
-import { CDCollectionStage } from "./cd-stage.js?v=2";
-import { CD_ALBUMS } from "./songs.js?v=2";
-
-const PREVIEW_TARGET_SEC = 60;
+import { CDCollectionStage } from "./cd-stage.js?v=3";
+import { CD_ALBUMS } from "./songs.js?v=3";
 
 function formatTime(sec) {
   if (!Number.isFinite(sec) || sec < 0) return "0:00";
-  const clamped = Math.min(PREVIEW_TARGET_SEC, sec);
-  const m = Math.floor(clamped / 60);
-  const s = Math.floor(clamped % 60);
+  const m = Math.floor(sec / 60);
+  const s = Math.floor(sec % 60);
   return `${m}:${String(s).padStart(2, "0")}`;
 }
 
@@ -26,7 +23,12 @@ function showToast(msg) {
 }
 
 /* --------------------------------------------------------------------------
-   1-Minute Seamless Chorus Player (Smooth Dual-Pass Crossfade for 30s Previews)
+   Smooth Perceptual Fade-In / Fade-Out Audio Player
+   - Keeps volume locked at 0 until audio actually starts rendering (`playing`)
+   - Applies a gentle 2.0s exponential crescendo (t^2.4) so sound blooms softly
+     instead of blasting abruptly
+   - Uses real clip duration (no artificial 2x repeat); also supports optional
+     custom 60s clips via `album.audioUrl` + `clipStart`/`clipDuration`
    -------------------------------------------------------------------------- */
 class ChorusPlayer {
   constructor(onPlayStateChange, onTimeUpdate) {
@@ -34,76 +36,80 @@ class ChorusPlayer {
     this.audio.preload = "auto";
     this.audio.loop = false;
     this.audio.crossOrigin = "anonymous";
+    this.audio.volume = 0;
 
-    this.targetVolume = 0.84;
+    this.targetVolume = 0.72;
     this.muted = false;
     this.fadeRaf = null;
-    this.currentTrackId = null;
-    this.pass = 0; // 0: 0..clipDur, 1: clipDur..60s
-    this.transitioning = false;
+    this.currentAlbum = null;
+    this.pendingFadeIn = false;
+    this.isPausing = false;
+    this.fadeOutTriggered = false;
 
     this.onPlayStateChange = onPlayStateChange || (() => {});
     this.onTimeUpdate = onTimeUpdate || (() => {});
 
-    this.audio.addEventListener("play", () => this.onPlayStateChange(true));
+    this.audio.addEventListener("loadstart", () => {
+      // Guarantee silent start while buffering so first frame never pops loud
+      this.audio.volume = 0;
+    });
+
+    this.audio.addEventListener("playing", () => {
+      this.isPausing = false;
+      this.onPlayStateChange(true);
+      if (this.pendingFadeIn) {
+        this.pendingFadeIn = false;
+        this.audio.volume = 0;
+        // 2.0s smooth perceptual exponential fade-in once audio is truly outputting
+        this.rampVolume(0, this.targetVolume, 2000, "easeIn");
+      }
+    });
+
     this.audio.addEventListener("pause", () => {
-      if (!this.transitioning) this.onPlayStateChange(false);
+      this.onPlayStateChange(false);
+    });
+
+    this.audio.addEventListener("ended", () => {
+      this.cancelFade();
+      this.fadeOutTriggered = false;
+      this.onPlayStateChange(false);
+    });
+
+    this.audio.addEventListener("loadedmetadata", () => {
+      const dur = this.getEffectiveDuration();
+      this.onTimeUpdate(0, dur);
     });
 
     this.audio.addEventListener("timeupdate", () => {
-      const clipDur = this.getClipDuration();
-      const virtualSec = Math.min(PREVIEW_TARGET_SEC, this.pass * clipDur + this.audio.currentTime);
-      this.onTimeUpdate(virtualSec, PREVIEW_TARGET_SEC);
+      const start = this.currentAlbum?.clipStart || 0;
+      const dur = this.getEffectiveDuration();
+      const elapsed = Math.max(0, this.audio.currentTime - start);
+      this.onTimeUpdate(Math.min(dur, elapsed), dur);
 
-      if (this.pass === 1 && virtualSec >= PREVIEW_TARGET_SEC - 0.45 && !this.transitioning) {
-        this.transitioning = true;
-        this.rampVolume(this.audio.volume, 0, 420, () => {
-          this.audio.pause();
-          this.pass = 0;
-          this.audio.currentTime = 0;
-          this.transitioning = false;
-          this.onTimeUpdate(0, PREVIEW_TARGET_SEC);
-          this.onPlayStateChange(false);
+      // Gentle 1.4s natural fade-out right before clip ends
+      if (!this.fadeOutTriggered && dur > 3 && elapsed >= dur - 1.4 && !this.audio.paused) {
+        this.fadeOutTriggered = true;
+        this.rampVolume(this.audio.volume, 0, 1300, "easeOut", () => {
+          if (this.currentAlbum?.clipDuration) {
+            this.audio.pause();
+            this.audio.currentTime = start;
+            this.onTimeUpdate(0, dur);
+          }
         });
       }
     });
 
-    this.audio.addEventListener("ended", () => {
-      const clipDur = this.getClipDuration();
-      if (this.pass === 0 && clipDur < PREVIEW_TARGET_SEC - 1) {
-        // Seamlessly enter second pass to complete full 1-minute audition
-        this.pass = 1;
-        this.transitioning = true;
-        this.audio.currentTime = 0;
-        this.audio.volume = 0;
-        this.audio
-          .play()
-          .then(() => {
-            this.transitioning = false;
-            this.rampVolume(0, this.targetVolume, 450);
-          })
-          .catch(() => {
-            this.transitioning = false;
-            this.onPlayStateChange(false);
-          });
-      } else {
-        this.pass = 0;
-        this.audio.currentTime = 0;
-        this.onTimeUpdate(0, PREVIEW_TARGET_SEC);
-        this.onPlayStateChange(false);
-      }
-    });
-
     this.audio.addEventListener("error", () => {
-      this.transitioning = false;
+      this.pendingFadeIn = false;
       showToast("试听加载失败，请稍后重试");
       this.onPlayStateChange(false);
     });
   }
 
-  getClipDuration() {
+  getEffectiveDuration() {
+    if (this.currentAlbum?.clipDuration) return this.currentAlbum.clipDuration;
     const d = this.audio.duration;
-    return Number.isFinite(d) && d > 1 ? d : 30;
+    return Number.isFinite(d) && d > 0 ? d : 30;
   }
 
   cancelFade() {
@@ -113,13 +119,15 @@ class ChorusPlayer {
     }
   }
 
-  rampVolume(from, to, durationMs, onDone) {
+  rampVolume(from, to, durationMs, curve = "easeIn", onDone) {
     this.cancelFade();
     const start = performance.now();
     const step = (now) => {
       const t = Math.min(1, (now - start) / durationMs);
-      const eased = 1 - Math.pow(1 - t, 2);
-      this.audio.volume = this.muted ? 0 : Math.max(0, Math.min(1, from + (to - from) * eased));
+      // Perceptual curve: t^2.4 rises softly from whisper-quiet (human hearing is logarithmic)
+      const shaped = curve === "easeIn" ? Math.pow(t, 2.4) : 1 - Math.pow(1 - t, 2.2);
+      const vol = from + (to - from) * shaped;
+      this.audio.volume = this.muted ? 0 : Math.max(0, Math.min(1, vol));
       if (t < 1) {
         this.fadeRaf = requestAnimationFrame(step);
       } else {
@@ -133,76 +141,109 @@ class ChorusPlayer {
   playAlbum(album) {
     if (!album) return;
     this.cancelFade();
-    this.transitioning = false;
-    this.pass = 0;
-    const src = `/api/audio/${album.trackId}`;
-    if (this.currentTrackId !== album.trackId) {
-      this.currentTrackId = album.trackId;
+    this.isPausing = false;
+    this.fadeOutTriggered = false;
+    this.pendingFadeIn = true;
+    this.currentAlbum = album;
+
+    const src = album.audioUrl || `/api/audio/${album.trackId}`;
+    const startAt = album.clipStart || 0;
+
+    this.audio.volume = 0;
+    if (this.audio.src !== new URL(src, location.origin).href) {
       this.audio.src = src;
     }
-    this.audio.currentTime = 0;
-    this.audio.volume = 0;
-    this.onTimeUpdate(0, PREVIEW_TARGET_SEC);
+    try {
+      this.audio.currentTime = startAt;
+    } catch {}
+    this.onTimeUpdate(0, this.getEffectiveDuration());
 
     const p = this.audio.play();
     if (p && typeof p.then === "function") {
-      p.then(() => {
-        this.rampVolume(0, this.targetVolume, 460);
-      }).catch(() => {
+      p.catch(() => {
+        this.pendingFadeIn = false;
         showToast("点击播放按钮开始试听");
         this.onPlayStateChange(false);
       });
-    } else {
-      this.rampVolume(0, this.targetVolume, 460);
     }
   }
 
   stopFadeOut() {
-    this.transitioning = false;
+    this.pendingFadeIn = false;
+    this.isPausing = false;
+    this.fadeOutTriggered = false;
     if (this.audio.paused) {
-      this.pass = 0;
-      this.audio.currentTime = 0;
+      this.audio.volume = 0;
       return;
     }
     const startVol = this.audio.volume;
-    this.rampVolume(startVol, 0, 280, () => {
+    this.rampVolume(startVol, 0, 340, "easeOut", () => {
       this.audio.pause();
-      this.pass = 0;
-      this.audio.currentTime = 0;
+      try {
+        this.audio.currentTime = this.currentAlbum?.clipStart || 0;
+      } catch {}
     });
   }
 
   togglePlay() {
-    if (!this.currentTrackId) return;
-    if (this.audio.paused) {
+    if (!this.currentAlbum) return;
+    if (this.audio.paused || this.audio.ended || this.isPausing) {
+      const startAt = this.currentAlbum.clipStart || 0;
+      const dur = this.getEffectiveDuration();
+      if (this.audio.ended || this.audio.currentTime >= startAt + dur - 0.5) {
+        try {
+          this.audio.currentTime = startAt;
+        } catch {}
+      }
+      this.isPausing = false;
+      this.fadeOutTriggered = false;
+      if (!this.audio.paused) {
+        this.pendingFadeIn = false;
+        this.onPlayStateChange(true);
+        this.rampVolume(this.audio.volume, this.targetVolume, 900, "easeIn");
+        return;
+      }
+      this.pendingFadeIn = true;
       this.audio.volume = 0;
-      this.audio
-        .play()
-        .then(() => this.rampVolume(0, this.targetVolume, 260))
-        .catch(() => {});
+      this.audio.play().catch(() => {
+        this.pendingFadeIn = false;
+        this.onPlayStateChange(false);
+      });
     } else {
+      this.pendingFadeIn = false;
+      this.isPausing = true;
+      this.onPlayStateChange(false);
       const v = this.audio.volume;
-      this.rampVolume(v, 0, 180, () => this.audio.pause());
+      this.rampVolume(v, 0, 180, "easeOut", () => {
+        if (this.isPausing) {
+          this.isPausing = false;
+          this.audio.pause();
+        }
+      });
     }
   }
 
   toggleMute() {
     this.muted = !this.muted;
-    this.audio.volume = this.muted ? 0 : this.targetVolume;
+    this.audio.muted = this.muted;
+    if (!this.muted && !this.audio.paused && !this.fadeRaf) {
+      this.audio.volume = this.targetVolume;
+    }
     return this.muted;
   }
 
   seekRatio(ratio) {
-    const clipDur = this.getClipDuration();
-    const targetSec = Math.max(0, Math.min(PREVIEW_TARGET_SEC - 0.1, ratio * PREVIEW_TARGET_SEC));
-    if (targetSec < clipDur) {
-      this.pass = 0;
-      this.audio.currentTime = targetSec;
-    } else {
-      this.pass = 1;
-      this.audio.currentTime = Math.max(0, Math.min(clipDur - 0.1, targetSec - clipDur));
+    const start = this.currentAlbum?.clipStart || 0;
+    const dur = this.getEffectiveDuration();
+    const target = Math.max(0, Math.min(dur - 0.1, ratio * dur));
+    this.fadeOutTriggered = false;
+    try {
+      this.audio.currentTime = start + target;
+    } catch {}
+    if (!this.audio.paused && !this.muted && !this.pendingFadeIn) {
+      this.audio.volume = this.targetVolume;
     }
-    this.onTimeUpdate(targetSec, PREVIEW_TARGET_SEC);
+    this.onTimeUpdate(target, dur);
   }
 }
 
@@ -217,11 +258,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const btnPrev = document.getElementById("btn-prev");
   const btnNext = document.getElementById("btn-next");
   const btnPlay = document.getElementById("btn-play");
-  const iconPlay = document.getElementById("icon-play");
-  const iconPause = document.getElementById("icon-pause");
   const btnMute = document.getElementById("btn-mute");
-  const iconVol = document.getElementById("icon-vol");
-  const iconMuted = document.getElementById("icon-muted");
 
   const eqBars = document.getElementById("eq-bars");
   const trackTitle = document.getElementById("track-title");
@@ -233,27 +270,33 @@ document.addEventListener("DOMContentLoaded", () => {
 
   if (discCountEl) discCountEl.textContent = `${CD_ALBUMS.length} DISCS`;
 
-  function setPlayIcon(isPlaying) {
-    // Playing -> show pause bars (||); Paused -> show play triangle (▶)
-    if (iconPlay) iconPlay.hidden = isPlaying;
-    if (iconPause) iconPause.hidden = !isPlaying;
-    if (eqBars) eqBars.classList.toggle("is-playing", isPlaying);
+  function setPlayUI(isPlaying) {
+    // Playing -> .is-playing on HTMLButtonElement -> CSS shows || (pause) & hides ▶ (play)
+    // Paused  -> no .is-playing -> CSS shows ▶ (play) & hides || (pause)
+    if (btnPlay) {
+      btnPlay.classList.toggle("is-playing", Boolean(isPlaying));
+      btnPlay.setAttribute("aria-pressed", String(Boolean(isPlaying)));
+    }
+    if (eqBars) eqBars.classList.toggle("is-playing", Boolean(isPlaying));
   }
 
-  function setMuteIcon(isMuted) {
-    // Unmuted -> show speaker; Muted -> show muted speaker
-    if (iconVol) iconVol.hidden = isMuted;
-    if (iconMuted) iconMuted.hidden = !isMuted;
+  function setMuteUI(isMuted) {
+    // Muted   -> .is-muted on HTMLButtonElement -> CSS shows muted icon & hides speaker
+    // Unmuted -> no .is-muted -> CSS shows speaker & hides muted icon
+    if (btnMute) {
+      btnMute.classList.toggle("is-muted", Boolean(isMuted));
+      btnMute.setAttribute("aria-pressed", String(Boolean(isMuted)));
+    }
   }
 
-  setPlayIcon(false);
-  setMuteIcon(false);
+  setPlayUI(false);
+  setMuteUI(false);
 
   let stage = null;
 
   const player = new ChorusPlayer(
     (isPlaying) => {
-      setPlayIcon(isPlaying);
+      setPlayUI(isPlaying);
       if (stage) stage.setAudioPlaying(isPlaying);
     },
     (cur, dur) => {
@@ -272,7 +315,7 @@ document.addEventListener("DOMContentLoaded", () => {
         hoverCaption.textContent = `${album.title} · ${album.artist}`;
         hoverCaption.classList.add("is-highlight");
       } else {
-        hoverCaption.textContent = "拖拽或滚轮浏览 · 点击开盒试听";
+        hoverCaption.textContent = "拖拽浏览 · 滚轮拉近拉远 · 点击开盒试听";
         hoverCaption.classList.remove("is-highlight");
       }
     },
@@ -281,7 +324,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (trackArtist) trackArtist.textContent = `${album.artist} · ${album.year}`;
       if (progressFill) progressFill.style.width = "0%";
       if (timeCur) timeCur.textContent = "0:00";
-      if (timeDur) timeDur.textContent = "1:00";
+      if (timeDur) timeDur.textContent = formatTime(album.clipDuration || 30);
       // Top-left displays ONLY the song title while auditioning
       if (hoverCaption) {
         hoverCaption.textContent = album.title;
@@ -292,7 +335,7 @@ document.addEventListener("DOMContentLoaded", () => {
     onCloseAlbum: () => {
       player.stopFadeOut();
       if (hoverCaption) {
-        hoverCaption.textContent = "拖拽或滚轮浏览 · 点击开盒试听";
+        hoverCaption.textContent = "拖拽浏览 · 滚轮拉近拉远 · 点击开盒试听";
         hoverCaption.classList.remove("is-highlight");
       }
     },
@@ -310,7 +353,7 @@ document.addEventListener("DOMContentLoaded", () => {
     },
   });
 
-  // Layout switcher buttons
+  // Layout switcher buttons (5 modes: Skewed | Wave | Shelf | Arc | Spines)
   layoutBar?.addEventListener("click", (e) => {
     const btn = e.target.closest("[data-layout]");
     if (!btn) return;
@@ -322,7 +365,7 @@ document.addEventListener("DOMContentLoaded", () => {
   btnPrev?.addEventListener("click", () => stage.stepInspect(-1));
   btnNext?.addEventListener("click", () => stage.stepInspect(1));
   btnPlay?.addEventListener("click", () => player.togglePlay());
-  btnMute?.addEventListener("click", () => setMuteIcon(player.toggleMute()));
+  btnMute?.addEventListener("click", () => setMuteUI(player.toggleMute()));
 
   progressTrack?.addEventListener("click", (e) => {
     const rect = progressTrack.getBoundingClientRect();
@@ -346,9 +389,9 @@ document.addEventListener("DOMContentLoaded", () => {
       e.preventDefault();
       stage.stepInspect(1);
     } else if (e.key.toLowerCase() === "m" && stage.inspectedIndex >= 0) {
-      setMuteIcon(player.toggleMute());
-    } else if (stage.inspectedIndex === -1 && /^[1-4]$/.test(e.key)) {
-      const layouts = ["skewed", "wave", "shelf", "arc"];
+      setMuteUI(player.toggleMute());
+    } else if (stage.inspectedIndex === -1 && /^[1-5]$/.test(e.key)) {
+      const layouts = ["skewed", "wave", "shelf", "arc", "spines"];
       stage.setLayout(layouts[Number(e.key) - 1]);
     }
   });

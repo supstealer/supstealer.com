@@ -3,13 +3,14 @@
    Inspired by yi.xiang's "3D CD Collection" (recent.design/i/vzs43d0)
    - Pixel-exact solid-proxy raycasting (fixes rightward LineSegments offset)
    - Natural direct-manipulation drag + non-linear inertia & rubber-band physics
-   - 4 Animated Layouts: Skewed | Wave | Shelf (smooth continuous) | Arc
+   - 5 Animated Layouts: Skewed | Wave | Shelf | Arc | Spines (left spine rack)
+   - Smooth Mouse-Wheel Camera Zoom across all layouts & inspect mode
    - 17 Official Album Art Silkscreened CDs + Internal Iridescent Back Shader
    - 180° Hinged Jewel Case + 360° Free Orbit + Disc Spin Synced to Audio
    ========================================================================== */
 
 import * as THREE from "./vendor/three.module.js";
-import { CD_ALBUMS } from "./songs.js?v=2";
+import { CD_ALBUMS } from "./songs.js?v=3";
 
 /* --------------------------------------------------------------------------
    Studio Softbox PMREM Environment for Crisp Polycarbonate & Chrome Speculars
@@ -240,30 +241,89 @@ function createAlbumDiscTexture(album) {
   return { tex, redraw: () => { if (img.complete && img.naturalWidth) { drawDiscCanvas(ctx, size, album, img); tex.needsUpdate = true; } } };
 }
 
-function createSpineTexture(album) {
+function createSpineTexture(album, index, width, height) {
   const c = document.createElement("canvas");
-  c.width = 96;
-  c.height = 512;
+  c.width = width;
+  c.height = height;
   const ctx = c.getContext("2d");
 
   const render = () => {
-    ctx.fillStyle = album.spineBg || "#1a1d24";
-    ctx.fillRect(0, 0, c.width, c.height);
+    const bg = album.spineBg || "#1a1d24";
+    const fg = album.spineFg || "#f5f7fa";
 
-    // Subtle spine edge shadow/sheen
-    ctx.fillStyle = "rgba(255,255,255,0.1)";
-    ctx.fillRect(0, 0, 8, c.height);
-    ctx.fillStyle = "rgba(0,0,0,0.22)";
-    ctx.fillRect(c.width - 8, 0, 8, c.height);
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, width, height);
 
+    // Subtle matte coated-paper bevel edges along spine crease
+    ctx.fillStyle = "rgba(255,255,255,0.12)";
+    ctx.fillRect(0, 0, Math.round(width * 0.08), height);
+    ctx.fillStyle = "rgba(0,0,0,0.24)";
+    ctx.fillRect(width - Math.round(width * 0.08), 0, Math.round(width * 0.08), height);
+
+    // Top catalog number (01..17) + hairline rule
+    const padCap = Math.round(height * 0.052);
     ctx.save();
-    ctx.translate(c.width * 0.5, c.height * 0.5);
-    ctx.rotate(Math.PI / 2);
-    ctx.fillStyle = album.spineFg || "#f5f7fa";
+    ctx.fillStyle = fg;
+    ctx.globalAlpha = 0.68;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.font = '600 22px "Noto Sans SC", "Inter", sans-serif';
-    ctx.fillText(`${album.artist}  ·  ${album.title}`, 0, 0);
+    ctx.font = `600 ${Math.round(width * 0.29)}px "JetBrains Mono", monospace`;
+    ctx.fillText(String(index + 1).padStart(2, "0"), width * 0.5, padCap);
+
+    ctx.globalAlpha = 0.24;
+    ctx.fillRect(width * 0.24, padCap + Math.round(width * 0.34), width * 0.52, 2);
+
+    // Bottom release year + hairline rule
+    ctx.fillRect(width * 0.24, height - padCap - Math.round(width * 0.34), width * 0.52, 2);
+    ctx.globalAlpha = 0.58;
+    ctx.font = `500 ${Math.round(width * 0.24)}px "JetBrains Mono", monospace`;
+    ctx.fillText(album.year || "", width * 0.5, height - padCap);
+    ctx.restore();
+
+    // Center rotated spine lettering: artist · title (auto-fitted, zero stretching)
+    ctx.save();
+    ctx.translate(width * 0.5, height * 0.5);
+    ctx.rotate(Math.PI / 2);
+    ctx.textBaseline = "middle";
+    ctx.textAlign = "left";
+
+    const maxSpan = height - padCap * 4.4;
+    let fontSize = Math.round(width * 0.46);
+    const artistTxt = album.artist || "";
+    const sepTxt = "  ·  ";
+    const titleTxt = album.title || "";
+
+    const measureTotal = (fs) => {
+      ctx.font = `500 ${Math.round(fs * 0.88)}px "Noto Sans SC", "Inter", sans-serif`;
+      const wA = ctx.measureText(artistTxt).width;
+      const wS = ctx.measureText(sepTxt).width;
+      ctx.font = `700 ${fs}px "Noto Sans SC", "Inter", sans-serif`;
+      const wT = ctx.measureText(titleTxt).width;
+      return { wA, wS, wT, total: wA + wS + wT };
+    };
+
+    let m = measureTotal(fontSize);
+    if (m.total > maxSpan) {
+      fontSize = Math.max(22, Math.floor(fontSize * (maxSpan / m.total)));
+      m = measureTotal(fontSize);
+    }
+
+    let x = -m.total * 0.5;
+    ctx.fillStyle = fg;
+
+    ctx.globalAlpha = 0.74;
+    ctx.font = `500 ${Math.round(fontSize * 0.88)}px "Noto Sans SC", "Inter", sans-serif`;
+    ctx.fillText(artistTxt, x, 0);
+    x += m.wA;
+
+    ctx.globalAlpha = 0.42;
+    ctx.fillText(sepTxt, x, 0);
+    x += m.wS;
+
+    ctx.globalAlpha = 1;
+    ctx.font = `700 ${fontSize}px "Noto Sans SC", "Inter", sans-serif`;
+    ctx.fillText(titleTxt, x, 0);
+
     ctx.restore();
   };
 
@@ -380,20 +440,28 @@ function buildJewelCase(album, index, shared, redrawCallbacks) {
   leftRail.position.set(-W * 0.5 + railT * 0.5, 0, 0);
   root.add(leftRail);
 
-  // 2. Printed Left Spine Inlay (front strip + outer left spine edge)
-  const spineAsset = createSpineTexture(album);
-  redrawCallbacks.push(spineAsset.redraw);
-  const spineMat = new THREE.MeshStandardMaterial({
-    map: spineAsset.tex,
-    roughness: 0.36,
-    metalness: 0.06,
+  // 2. Printed Left Spine Inlay (aspect-matched front strip + outer left spine edge)
+  const spineFrontAsset = createSpineTexture(album, index, 112, 1144);
+  redrawCallbacks.push(spineFrontAsset.redraw);
+  const spineFrontMat = new THREE.MeshStandardMaterial({
+    map: spineFrontAsset.tex,
+    roughness: 0.4,
+    metalness: 0.05,
   });
 
-  const spineFront = new THREE.Mesh(shared.spineFrontGeo, spineMat);
+  const spineEdgeAsset = createSpineTexture(album, index, 112, 1568);
+  redrawCallbacks.push(spineEdgeAsset.redraw);
+  const spineEdgeMat = new THREE.MeshStandardMaterial({
+    map: spineEdgeAsset.tex,
+    roughness: 0.42,
+    metalness: 0.04,
+  });
+
+  const spineFront = new THREE.Mesh(shared.spineFrontGeo, spineFrontMat);
   spineFront.position.set(-W * 0.5 + spineW * 0.5 + 0.02, 0, -0.02);
   root.add(spineFront);
 
-  const spineEdge = new THREE.Mesh(shared.spineEdgeGeo, spineMat);
+  const spineEdge = new THREE.Mesh(shared.spineEdgeGeo, spineEdgeMat);
   spineEdge.rotation.y = -Math.PI / 2;
   spineEdge.position.set(-W * 0.5 - 0.001, 0, 0);
   root.add(spineEdge);
@@ -502,7 +570,7 @@ export class CDCollectionStage {
     this.onOpenAlbum = callbacks.onOpenAlbum || (() => {});
     this.onCloseAlbum = callbacks.onCloseAlbum || (() => {});
 
-    this.layout = "skewed"; // "skewed" | "wave" | "shelf" | "arc"
+    this.layout = "skewed"; // "skewed" | "wave" | "shelf" | "arc" | "spines"
     this.hoveredIndex = -1;
     this.inspectedIndex = -1;
     this.isAudioPlaying = false;
@@ -511,6 +579,11 @@ export class CDCollectionStage {
     this.scrollPos = 0;
     this.scrollVel = 0;
     this.dragVelSmooth = 0;
+
+    // Smooth camera wheel zoom across ALL layouts & inspect mode
+    this.baseCameraZ = 8.5;
+    this.zoomOffset = 0;
+    this.targetZoomOffset = 0;
 
     // 360° free orbit rotation in inspect mode + inertia
     this.inspectRotY = -0.3;
@@ -619,7 +692,7 @@ export class CDCollectionStage {
       hRailGeo: new THREE.BoxGeometry(W, railT, D),
       vRailGeo: new THREE.BoxGeometry(railT, H - railT * 2, D),
       spineFrontGeo: new THREE.PlaneGeometry(spineW - 0.04, H - 0.1),
-      spineEdgeGeo: new THREE.PlaneGeometry(D - 0.03, H - 0.08),
+      spineEdgeGeo: new THREE.PlaneGeometry(D - 0.016, H - 0.06),
       trayLipGeo: new THREE.TorusGeometry(0.865, 0.017, 12, 64),
       hubBaseGeo: new THREE.CylinderGeometry(0.165, 0.18, 0.05, 24),
       toothGeo: new THREE.BoxGeometry(0.024, 0.08, 0.04),
@@ -728,12 +801,35 @@ export class CDCollectionStage {
     this.isAudioPlaying = Boolean(playing);
   }
 
+  getZoomLimits() {
+    if (this.inspectedIndex >= 0) {
+      return {
+        minOffset: 3.6 - this.baseCameraZ,
+        maxOffset: 14.5 - this.baseCameraZ,
+      };
+    }
+    return {
+      minOffset: 4.1 - this.baseCameraZ,
+      maxOffset: 18.5 - this.baseCameraZ,
+    };
+  }
+
+  clampZoomTarget() {
+    const { minOffset, maxOffset } = this.getZoomLimits();
+    this.targetZoomOffset = Math.max(minOffset, Math.min(maxOffset, this.targetZoomOffset));
+  }
+
+  resetZoom() {
+    this.targetZoomOffset = 0;
+  }
+
   setLayout(layout) {
-    if (!["skewed", "wave", "shelf", "arc"].includes(layout)) return;
+    if (!["skewed", "wave", "shelf", "arc", "spines"].includes(layout)) return;
     const wasInspecting = this.inspectedIndex >= 0;
     this.layout = layout;
     this.inspectedIndex = -1;
     this.scrollVel = 0;
+    this.clampZoomTarget();
     if (wasInspecting) this.onCloseAlbum();
     this.onStateChange(this.getState());
   }
@@ -743,6 +839,7 @@ export class CDCollectionStage {
     this.inspectedIndex = idx;
     this.hoveredIndex = -1;
     this.scrollVel = 0;
+    this.targetZoomOffset = 0;
     this.targetInspectRotY = -0.3;
     this.targetInspectRotX = 0.06;
     this.onHoverChange(-1, null);
@@ -763,6 +860,7 @@ export class CDCollectionStage {
   exitInspect() {
     if (this.inspectedIndex === -1) return;
     this.inspectedIndex = -1;
+    this.targetZoomOffset = 0;
     this.onCloseAlbum();
     this.onStateChange(this.getState());
   }
@@ -808,6 +906,9 @@ export class CDCollectionStage {
     } else if (this.layout === "wave") {
       // Ribbon flows top-left -> bottom-right (+x, -y)
       delta = (dx * 0.88 + dy * 0.42) * sens;
+    } else if (this.layout === "spines") {
+      // Tight spine rack slides horizontally 1:1 with pointer
+      delta = dx * sens * 2.2;
     } else {
       // Shelf & Arc sweep horizontally (+x)
       delta = dx * sens * 1.05;
@@ -850,14 +951,20 @@ export class CDCollectionStage {
       "wheel",
       (e) => {
         e.preventDefault();
-        if (this.inspectedIndex >= 0) {
-          this.targetInspectRotY += (e.deltaX + e.deltaY) * 0.0028;
+        const modeScale = e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? 320 : 1;
+        const dx = e.deltaX * modeScale;
+        const dy = e.deltaY * modeScale;
+
+        // Horizontal two-finger trackpad swipe still glides across collection
+        if (this.inspectedIndex === -1 && Math.abs(dx) > Math.abs(dy) * 1.35) {
+          this.scrollVel += -dx * 0.015;
+          this.scrollVel = Math.max(-18, Math.min(18, this.scrollVel));
           return;
         }
-        // Smooth inertial wheel glide (supports vertical wheel & horizontal trackpad swipe)
-        const dominant = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? -e.deltaX : -e.deltaY;
-        this.scrollVel += dominant * 0.015;
-        this.scrollVel = Math.max(-18, Math.min(18, this.scrollVel));
+
+        // Mouse wheel smoothly zooms camera closer (scroll up) / farther (scroll down) in ALL layouts & inspect mode
+        this.targetZoomOffset += dy * 0.0055;
+        this.clampZoomTarget();
       },
       { passive: false }
     );
@@ -932,7 +1039,9 @@ export class CDCollectionStage {
     this.renderer.setSize(w, h, false);
 
     this.camera.aspect = w / h;
-    this.camera.position.z = w < 640 ? 10.6 : w < 980 ? 9.4 : 8.5;
+    this.baseCameraZ = w < 640 ? 10.6 : w < 980 ? 9.4 : 8.5;
+    this.clampZoomTarget();
+    this.camera.position.z = this.baseCameraZ + this.zoomOffset;
     this.camera.position.y = -0.14;
     this.camera.updateProjectionMatrix();
   }
@@ -1008,6 +1117,18 @@ export class CDCollectionStage {
         );
         c.userData.targetRot.set(0.03, yaw + velLean * 0.3, 0);
         c.userData.targetScale = isHovered ? 1.03 : 0.95 + centerFocus * 0.05;
+      } else if (this.layout === "spines") {
+        // Tactile Spine Rack: all 17 left spines face directly toward user (+Z, ry = +PI/2)
+        // Hover smoothly pulls the chosen jewel case straight out of the rack (SAT-verified 0 collisions)
+        const hoverZ = isHovered ? 1.08 : 0;
+        const hoverY = isHovered ? 0.12 : 0;
+        c.userData.targetPos.set(
+          u * 0.24,
+          hoverY + Math.sin(elapsed * 0.9 + i * 0.4) * 0.012,
+          0.2 + hoverZ
+        );
+        c.userData.targetRot.set(0, Math.PI * 0.5, 0);
+        c.userData.targetScale = isHovered ? 1.05 : 1.02;
       } else {
         // Wide panoramic curved gallery arc (R=14, never wraps behind front, SAT-verified 0 collisions)
         const R = 14.0;
@@ -1057,6 +1178,11 @@ export class CDCollectionStage {
     const orbitDamp = 1 - Math.exp(-10.5 * dt);
     this.inspectRotY += (this.targetInspectRotY - this.inspectRotY) * orbitDamp;
     this.inspectRotX += (this.targetInspectRotX - this.inspectRotX) * orbitDamp;
+
+    // Smooth non-linear camera zoom damping across all 5 layouts & inspect mode
+    const zoomDamp = 1 - Math.exp(-10.0 * dt);
+    this.zoomOffset += (this.targetZoomOffset - this.zoomOffset) * zoomDamp;
+    this.camera.position.z = this.baseCameraZ + this.zoomOffset;
 
     this.computeTargets(elapsed);
 
