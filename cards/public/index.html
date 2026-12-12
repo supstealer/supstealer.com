@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>我的收藏 · 全息闪卡馆</title>
+  <meta name="description" content="supstealer 全息闪卡收藏馆 — 宝可梦经典高罕贵度实体闪卡与自制全息卡 3D 物理展示空间。" />
+  <meta name="theme-color" content="#000000" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=1" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=M+PLUS+1:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/holo.css?v=1" />
+  <link rel="stylesheet" href="/styles.css?v=1" />
+</head>
+<body>
+  <!-- Fixed Frosted Obsidian Navbar -->
+  <header class="navbar">
+    <div class="navbar-inner">
+      <a class="brand" href="#top" aria-label="我的收藏 返回顶部">
+        <svg class="brand-mark" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="nav-holo" x1="12" y1="8" x2="52" y2="56" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#ffffff"/>
+              <stop offset="35%" stop-color="#7dd3fc"/>
+              <stop offset="68%" stop-color="#c4b5fd"/>
+              <stop offset="100%" stop-color="#fde68a"/>
+            </linearGradient>
+          </defs>
+          <rect width="64" height="64" rx="16" fill="#0d0e13"/>
+          <rect x="1" y="1" width="62" height="62" rx="15" stroke="rgba(255,255,255,0.16)" stroke-width="1.5"/>
+          <rect x="16" y="10" width="32" height="44" rx="5.5" fill="#131620" stroke="url(#nav-holo)" stroke-width="1.8"/>
+          <path d="M32 20l2.8 7.2L42 30l-7.2 2.8L32 40l-2.8-7.2L22 30l7.2-2.8L32 20Z" fill="url(#nav-holo)"/>
+        </svg>
+        <span class="brand-name">我的收藏</span>
+        <span class="brand-count" id="card-total-count">16 CARDS</span>
+      </a>
+
+      <div class="nav-search">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" />
+          <path d="m21 21-4.3-4.3" />
+        </svg>
+        <input id="card-search" type="text" autocomplete="off" spellcheck="false" placeholder="搜索宝可梦、系列或闪卡工艺..." aria-label="搜索闪卡" />
+      </div>
+
+      <div class="nav-actions">
+        <button type="button" id="btn-open-maker" class="nav-pill nav-pill--primary">+ 自制闪卡</button>
+        <a class="nav-pill" href="https://supstealer.com" title="返回 supstealer 主站">← 主站</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top" class="main-shell">
+    <!-- Compact Studio Header -->
+    <section class="vault-hero">
+      <div class="vault-kicker">HOLOGRAPHIC CARD VAULT · 3D SPRING FOIL ENGINE</div>
+      <h1 class="vault-title">全息闪卡收藏馆</h1>
+      <p class="vault-sub">
+        致敬 <code>pokemon-cards-css</code> 多层混合模式与微距纹理工艺——移动鼠标感受 3D 物理倾斜与折射流光，点击任意卡片进入特写检视、翻转卡背或实时试换 8 种闪卡工艺。
+      </p>
+    </section>
+
+    <!-- Filter Bar -->
+    <div class="filter-bar">
+      <div id="filter-pills" class="filter-pills" role="tablist" aria-label="闪卡筛选"></div>
+    </div>
+
+    <!-- Holographic Card Gallery Grid -->
+    <section id="cards-grid" class="cards-grid" aria-label="闪卡展示墙"></section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="site-footer-inner">
+      <span>© 2026 supstealer · cards.supstealer.com</span>
+      <span>Inspired by pokemon-cards-css · Cloudflare Workers + KV</span>
+    </div>
+  </footer>
+
+  <!-- Spotlight Hero Inspection Overlay -->
+  <div id="inspect-modal" class="inspect-backdrop" role="dialog" aria-modal="true" aria-label="闪卡特写检视">
+    <div class="inspect-stage">
+      <div class="inspect-left">
+        <div id="inspect-card-mount" class="inspect-card-mount"></div>
+      </div>
+
+      <div class="inspect-panel">
+        <div class="inspect-panel-head">
+          <div>
+            <div id="insp-rarity" class="insp-rarity">SECRET ALT ART</div>
+            <h2 id="insp-name" class="insp-name">—</h2>
+            <div id="insp-en" class="insp-en">—</div>
+          </div>
+          <button type="button" id="insp-close" class="icon-close" aria-label="关闭检视" title="关闭 (ESC)">✕</button>
+        </div>
+
+        <div class="insp-meta-grid">
+          <div class="insp-meta-box">
+            <span class="insp-meta-lbl">系列 / 编号</span>
+            <span id="insp-set" class="insp-meta-val">—</span>
+          </div>
+          <div class="insp-meta-box">
+            <span class="insp-meta-lbl">HP / 标识</span>
+            <span id="insp-hp" class="insp-meta-val">—</span>
+          </div>
+        </div>
+
+        <div class="insp-section">
+          <div class="insp-sec-title">实时切换实体闪卡工艺（试换）</div>
+          <div id="insp-foil-pills" class="insp-foil-pills"></div>
+        </div>
+
+        <div class="insp-actions">
+          <button type="button" id="insp-flip" class="action-pill">↻ 翻转卡背 [Space]</button>
+          <button type="button" id="insp-auto" class="action-pill">✦ 自动流光展示</button>
+          <button type="button" id="insp-delete" class="action-pill action-pill--danger" hidden>删除自制卡</button>
+        </div>
+
+        <div class="insp-nav-row">
+          <button type="button" id="insp-prev" class="action-pill">← 上一张</button>
+          <span class="insp-hint">鼠标移动倾斜 · ← / → 切卡 · ESC 返回</span>
+          <button type="button" id="insp-next" class="action-pill">下一张 →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Holo Card Maker Studio Modal -->
+  <div id="maker-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="maker-title">
+    <div class="maker-dialog">
+      <div class="maker-head">
+        <div>
+          <h3 id="maker-title">自制全息闪卡工坊</h3>
+          <p class="maker-sub">上传任意图片或粘贴图片链接，套用 8 种实体闪卡工艺并实时 3D 预览，一键保存到云端收藏</p>
+        </div>
+        <button type="button" id="maker-close" class="icon-close" aria-label="关闭">✕</button>
+      </div>
+
+      <div class="maker-body">
+        <div class="maker-preview-col">
+          <div id="maker-card-mount" class="maker-card-mount"></div>
+          <div class="maker-preview-tip">悬停上方预览卡感受实时全息折射效果</div>
+        </div>
+
+        <form id="maker-form" class="maker-form">
+          <div class="m-field">
+            <label>卡面图片（本地上传自动裁切为 5:7 标准卡面，或粘贴图片 URL）</label>
+            <div class="m-upload-row">
+              <label class="action-pill" for="mk-file">选择本地图片</label>
+              <input id="mk-file" type="file" accept="image/*" hidden />
+              <input id="mk-url" type="text" placeholder="或粘贴 https://... 图片链接" />
+            </div>
+          </div>
+
+          <div class="m-grid-2">
+            <div class="m-field">
+              <label for="mk-name">卡片名称</label>
+              <input id="mk-name" type="text" required placeholder="例如：暗影超梦 / 我的专属卡" />
+            </div>
+            <div class="m-field">
+              <label for="mk-en">副标题 / 英文名</label>
+              <input id="mk-en" type="text" placeholder="例如：Custom Holo Edition" />
+            </div>
+          </div>
+
+          <div class="m-grid-2">
+            <div class="m-field">
+              <label for="mk-set">系列 / 编号</label>
+              <input id="mk-set" type="text" placeholder="例如：SUP CUSTOM #001" />
+            </div>
+            <div class="m-field">
+              <label for="mk-hp">HP / 数值标注</label>
+              <input id="mk-hp" type="text" placeholder="例如：320" />
+            </div>
+          </div>
+
+          <div class="m-field">
+            <label>选择全息闪卡工艺</label>
+            <div id="mk-foil-grid" class="mk-foil-grid"></div>
+          </div>
+
+          <div class="m-grid-2 m-align-center">
+            <label class="m-check">
+              <input id="mk-frame" type="checkbox" checked />
+              <span>叠加收藏边框与名称字样</span>
+            </label>
+            <div class="m-color-row">
+              <label for="mk-glow">光晕色</label>
+              <input id="mk-glow" type="color" value="#38bdf8" />
+            </div>
+          </div>
+
+          <div class="maker-footer">
+            <button type="button" id="maker-cancel" class="action-pill">取消</button>
+            <button type="submit" class="nav-pill nav-pill--primary">发布到我的收藏</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Passphrase Auth Modal (for Cloud Custom Cards KV) -->
+  <div id="auth-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+    <div class="auth-card">
+      <div class="maker-head">
+        <h3 id="auth-title">收藏馆发布鉴权</h3>
+        <button type="button" id="auth-close" class="icon-close" aria-label="关闭">✕</button>
+      </div>
+      <p id="auth-desc" class="maker-sub" style="margin-bottom:16px"></p>
+      <form id="auth-form">
+        <div class="m-field">
+          <label for="auth-pass">管理密码</label>
+          <input id="auth-pass" type="password" required minlength="6" placeholder="至少 6 位字符" />
+        </div>
+        <div class="m-field" id="auth-confirm-wrap" hidden>
+          <label for="auth-pass-confirm">确认管理密码</label>
+          <input id="auth-pass-confirm" type="password" minlength="6" placeholder="再次输入管理密码" />
+        </div>
+        <div class="maker-footer">
+          <button type="button" id="auth-cancel" class="action-pill">取消</button>
+          <button type="submit" id="auth-submit" class="nav-pill nav-pill--primary">验证并保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="/app.js?v=1"></script>
+</body>
+</html>

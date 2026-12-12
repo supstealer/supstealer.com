@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=M+PLUS+1:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=7" />
+  <link rel="stylesheet" href="/styles.css?v=8" />
 </head>
 <body>
   <!-- Custom Moonshot Floating Ring Cursor -->
@@ -43,7 +43,7 @@
         <a class="nav-link" href="#showcase" data-cursor-hover="true">核心星域</a>
         <a class="nav-link" href="#directory" data-cursor-hover="true">全域导航</a>
         <a class="nav-link" href="#doodles" data-cursor-hover="true">星际微件</a>
-        <a class="nav-link" href="#portal" data-cursor-hover="true">工具配置</a>
+        <a class="nav-link" href="#footer-tools" data-cursor-hover="true">工具配置</a>
       </nav>
 
       <div class="nav-actions">
@@ -68,8 +68,9 @@
       </h1>
 
       <div class="hero-command-stage">
-        <!-- Seamless flowing typographic ribbon passing directly underneath the frosted-glass search box -->
+        <!-- WebGL CRT Scanlines + RGB Chromatic Aberration Infinite Marquee (Zero Lens Distortion) -->
         <div class="hero-marquee" aria-hidden="true">
+          <canvas id="marquee-crt-canvas" class="hero-marquee-canvas"></canvas>
           <div class="hero-marquee-track">
             <div class="hero-marquee-group">
               <span>supstealer</span><span>supstealer</span><span>supstealer</span><span>supstealer</span>
@@ -222,81 +223,6 @@
         </article>
       </div>
     </section>
-
-    <!-- Section 6: Perspective Wireframe Portal -->
-    <section id="portal" class="portal-section reveal">
-      <div class="wireframe-wrap">
-        <svg class="wireframe-svg" viewBox="0 0 960 280" fill="none" preserveAspectRatio="none" aria-hidden="true">
-          <defs>
-            <linearGradient id="wf-fade-top" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="rgba(255,255,255,0.2)" />
-              <stop offset="100%" stop-color="rgba(255,255,255,0.0)" />
-            </linearGradient>
-            <linearGradient id="wf-fade-bot" x1="0" y1="1" x2="0" y2="0">
-              <stop offset="0%" stop-color="rgba(255,255,255,0.2)" />
-              <stop offset="100%" stop-color="rgba(255,255,255,0.0)" />
-            </linearGradient>
-          </defs>
-          <path d="M 32 10 L 928 10 Q 942 10 936 22 L 820 116 L 140 116 L 24 22 Q 18 10 32 10 Z" stroke="url(#wf-fade-top)" stroke-width="1" />
-          <line x1="210" y1="10" x2="290" y2="116" stroke="url(#wf-fade-top)" stroke-width="1" />
-          <line x1="390" y1="10" x2="420" y2="116" stroke="url(#wf-fade-top)" stroke-width="1" />
-          <line x1="570" y1="10" x2="540" y2="116" stroke="url(#wf-fade-top)" stroke-width="1" />
-          <line x1="750" y1="10" x2="670" y2="116" stroke="url(#wf-fade-top)" stroke-width="1" />
-          <line x1="86" y1="56" x2="874" y2="56" stroke="url(#wf-fade-top)" stroke-width="0.8" />
-          <path d="M 32 270 L 928 270 Q 942 270 936 258 L 820 164 L 140 164 L 24 258 Q 18 270 32 270 Z" stroke="url(#wf-fade-bot)" stroke-width="1" />
-          <line x1="210" y1="270" x2="290" y2="164" stroke="url(#wf-fade-bot)" stroke-width="1" />
-          <line x1="390" y1="270" x2="420" y2="164" stroke="url(#wf-fade-bot)" stroke-width="1" />
-          <line x1="570" y1="270" x2="540" y2="164" stroke="url(#wf-fade-bot)" stroke-width="1" />
-          <line x1="750" y1="270" x2="670" y2="164" stroke="url(#wf-fade-bot)" stroke-width="1" />
-          <line x1="86" y1="224" x2="874" y2="224" stroke="url(#wf-fade-bot)" stroke-width="0.8" />
-        </svg>
-
-        <div class="portal-emblem" data-cursor-hover="true" aria-label="supstealer Emblem">
-          <span class="portal-letter">s</span>
-          <span class="portal-dot" aria-hidden="true"></span>
-        </div>
-      </div>
-
-      <h2 class="portal-heading">为探索而生，现已可用。</h2>
-      <p class="portal-sub">随时新增你的常用站点、导出 JSON 备份，或自由切换指针动效体验</p>
-
-      <div class="portal-actions">
-        <button type="button" class="pill-btn" data-open-add-modal data-cursor-hover="true">新增书签</button>
-
-        <div class="popover-anchor">
-          <button type="button" class="pill-btn" data-cursor-hover="true">配置与备份</button>
-          <div class="moon-popover" role="menu">
-            <button type="button" id="export-config-btn" class="popover-item" data-cursor-hover="true">
-              <span>导出 JSON 备份</span>
-              <span class="kbd-chip">↓</span>
-            </button>
-            <button type="button" id="import-config-btn" class="popover-item" data-cursor-hover="true">
-              <span>导入 JSON 配置</span>
-              <span class="kbd-chip">↑</span>
-            </button>
-            <button type="button" id="reset-config-btn" class="popover-item" data-cursor-hover="true">
-              <span>恢复默认书签</span>
-              <span class="kbd-chip">↺</span>
-            </button>
-          </div>
-          <input type="file" id="import-file-input" accept="application/json" hidden />
-        </div>
-
-        <div class="popover-anchor">
-          <button type="button" class="pill-btn" data-cursor-hover="true">交互与快捷键</button>
-          <div class="moon-popover">
-            <div class="popover-row"><span>悬浮快速检索</span><span class="kbd-chip">/</span></div>
-            <div class="popover-row"><span>命令搜索浮层</span><span class="kbd-chip">⌘K</span></div>
-            <div class="popover-row"><span>新建自定义书签</span><span class="kbd-chip">N</span></div>
-            <div class="popover-row"><span>切换分类视图</span><span class="kbd-chip">1–6</span></div>
-            <button type="button" id="toggle-cursor-btn" class="popover-item" data-cursor-hover="true">
-              <span>月环光圈指针</span>
-              <span id="cursor-toggle-label" class="kbd-chip">已开启</span>
-            </button>
-          </div>
-        </div>
-      </div>
-    </section>
   </main>
 
   <!-- Footer — Silver-White Lunar Horizon Glow -->
@@ -352,6 +278,7 @@
             <li><a href="https://music.supstealer.com" target="_blank" rel="noopener noreferrer" data-cursor-hover="true">我的歌单</a></li>
             <li><a href="https://jp.supstealer.com" target="_blank" rel="noopener noreferrer" data-cursor-hover="true">不背日语</a></li>
             <li><a href="https://start.supstealer.com" target="_blank" rel="noopener noreferrer" data-cursor-hover="true">start</a></li>
+            <li><a href="https://cards.supstealer.com" target="_blank" rel="noopener noreferrer" data-cursor-hover="true">我的收藏</a></li>
           </ul>
         </div>
 
@@ -375,6 +302,24 @@
             <li><a href="https://antfu.me" target="_blank" rel="noopener noreferrer" data-cursor-hover="true">Anthony Fu</a></li>
             <li><a href="https://innei.in" target="_blank" rel="noopener noreferrer" data-cursor-hover="true">Innei (Shiro)</a></li>
           </ul>
+        </div>
+
+        <div id="footer-tools">
+          <h4 class="footer-col-title">工具配置</h4>
+          <ul class="footer-col-list">
+            <li><button type="button" data-open-add-modal data-cursor-hover="true">新增书签</button></li>
+            <li><button type="button" id="export-config-btn" data-cursor-hover="true">导出 JSON 备份</button></li>
+            <li><button type="button" id="import-config-btn" data-cursor-hover="true">导入 JSON 配置</button></li>
+            <li><button type="button" id="reset-config-btn" data-cursor-hover="true">恢复默认书签</button></li>
+            <li>
+              <button type="button" id="toggle-cursor-btn" class="footer-tool-toggle" data-cursor-hover="true">
+                <span>月环指针</span>
+                <span id="cursor-toggle-label" class="kbd-chip">已开启</span>
+              </button>
+            </li>
+            <li class="footer-kbd-note" title="快捷键：/ 或 ⌘K 悬浮检索，N 新建书签，1–6 切分类">快捷键：/ · ⌘K · N · 1–6</li>
+          </ul>
+          <input type="file" id="import-file-input" accept="application/json" hidden />
         </div>
       </div>
 
@@ -462,8 +407,8 @@
   <!-- Floating Toast Notification -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="/data.js?v=7"></script>
-  <script src="/eclipse.js?v=6"></script>
-  <script src="/app.js?v=7"></script>
+  <script src="/data.js?v=8"></script>
+  <script src="/eclipse.js?v=8"></script>
+  <script src="/app.js?v=8"></script>
 </body>
 </html>

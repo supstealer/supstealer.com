@@ -368,12 +368,42 @@ select {
   transform: translate(-50%, -50%);
   width: 100vw;
   max-width: 1640px;
+  height: 168px;
+  display: flex;
+  align-items: center;
   overflow: hidden;
   pointer-events: none;
   user-select: none;
   z-index: 1;
   -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000000 14%, #000000 86%, transparent 100%);
   mask-image: linear-gradient(90deg, transparent 0%, #000000 14%, #000000 86%, transparent 100%);
+}
+
+.hero-marquee-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.hero-marquee.has-webgl-crt .hero-marquee-track {
+  display: none;
+}
+
+/* CSS CRT scanlines + RGB chromatic aberration fallback when WebGL is unavailable */
+.hero-marquee:not(.has-webgl-crt)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(0, 0, 0, 0.7) 0px,
+    rgba(0, 0, 0, 0.7) 1.5px,
+    transparent 1.5px,
+    transparent 4px
+  );
+  pointer-events: none;
 }
 
 .hero-marquee-track {
@@ -396,8 +426,12 @@ select {
   line-height: 1;
   padding-right: 0.42em;
   white-space: nowrap;
-  color: rgba(255, 255, 255, 0.28);
-  text-shadow: 0 0 32px rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.34);
+  text-shadow:
+    -3px 0 3px rgba(255, 62, 96, 0.55),
+    3px 0 3px rgba(42, 224, 255, 0.58),
+    0 0 14px rgba(255, 255, 255, 0.16);
+  filter: blur(0.6px);
 }
 
 @keyframes supMarqueeFlow {
@@ -850,6 +884,10 @@ select {
 
 .space-art--music {
   background: radial-gradient(circle at 50% 48%, #16171b 0%, #0a0b0d 62%, #060608 100%);
+}
+
+.space-art--cards {
+  background: radial-gradient(circle at 50% 48%, #151224 0%, #090a11 62%, #060609 100%);
 }
 
 .space-emblem {
@@ -1909,9 +1947,22 @@ select {
 
 .footer-top {
   display: grid;
-  grid-template-columns: 1.35fr repeat(3, minmax(120px, 0.65fr));
-  gap: 48px;
+  grid-template-columns: 1.25fr repeat(4, minmax(112px, 0.56fr));
+  gap: 36px;
   padding-bottom: 72px;
+}
+
+.footer-tool-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.footer-kbd-note {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 2px;
 }
 
 .footer-brand-desc {

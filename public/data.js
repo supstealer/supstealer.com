@@ -116,14 +116,13 @@ window.SUP_DATA = {
       theme: "start",
     },
     {
-      id: "space-slot-07",
-      type: "placeholder",
-      tag: "SLOT · 07",
-      title: "虚位以待 07",
-      host: "coming soon",
-      url: null,
-      desc: "预留给下一个部署至 supstealer.com 边缘网络的新实验项目",
-      theme: "slot07",
+      id: "space-cards",
+      tag: "WORKER · CARDS",
+      title: "我的收藏",
+      host: "cards.supstealer.com",
+      url: "https://cards.supstealer.com",
+      desc: "全息闪卡收藏馆 — 宝可梦经典高罕贵度实体闪卡与自制 3D 全息卡展示",
+      theme: "cards",
     },
     {
       id: "space-slot-08",
@@ -204,6 +203,7 @@ window.SUP_DATA = {
     "jp.supstealer.com": "/favicons/jp.supstealer.com.svg?v=2",
     "start.supstealer.com": "/favicons/start.supstealer.com.svg",
     "music.supstealer.com": "/favicons/music.supstealer.com.svg?v=2",
+    "cards.supstealer.com": "/favicons/cards.supstealer.com.svg?v=1",
     "lecture-2-0.pages.dev": "/favicons/lecture-2-0.pages.dev.png",
     "dash.cloudflare.com": "/favicons/dash.cloudflare.com.png",
     "chat.qwen.ai": "/favicons/chat.qwen.ai.png",
@@ -264,6 +264,7 @@ window.SUP_DATA = {
     { id: "b-jp", name: "不背日语", desc: "不背日语标日渐进记忆与云端同步主站", url: "https://jp.supstealer.com", cat: "mine", icon: "globe", tags: ["jp", "日语", "不背日语", "bubei", "我的"] },
     { id: "b-start", name: "start", desc: "3D 赛博 HUD 动效个人起始页", url: "https://start.supstealer.com", cat: "mine", icon: "compass", tags: ["pages", "start", "起始页", "我的"] },
     { id: "b-music", name: "我的歌单", desc: "3D 实体唱片收藏馆与华语经典高潮试听", url: "https://music.supstealer.com", cat: "mine", icon: "spark", tags: ["music", "歌单", "唱片", "cd", "我的"] },
+    { id: "b-cards", name: "我的收藏", desc: "全息闪卡收藏馆 — 宝可梦实体全息闪卡与自制闪卡展示", url: "https://cards.supstealer.com", cat: "mine", icon: "diamond", tags: ["cards", "闪卡", "宝可梦", "pokemon", "收藏", "holo", "我的"] },
     { id: "b-cf", name: "Cloudflare 控制台", desc: "域名 DNS、Workers 与 Pages 管理", url: "https://dash.cloudflare.com", cat: "mine", icon: "cloud", tags: ["cf", "cloudflare", "dns", "workers"] },
 
     // AI 模型

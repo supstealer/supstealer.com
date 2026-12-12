@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="card-holo-edge" x1="12" y1="8" x2="52" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="30%" stop-color="#7dd3fc"/>
+      <stop offset="55%" stop-color="#c4b5fd"/>
+      <stop offset="80%" stop-color="#fde68a"/>
+      <stop offset="100%" stop-color="#f8fafc"/>
+    </linearGradient>
+    <linearGradient id="card-sheen" x1="14" y1="10" x2="50" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1b1f2c"/>
+      <stop offset="50%" stop-color="#101219"/>
+      <stop offset="100%" stop-color="#181524"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="#090a0d"/>
+  <rect x="1" y="1" width="62" height="62" rx="15" stroke="rgba(255,255,255,0.14)" stroke-width="1.5"/>
+  <rect x="16" y="10" width="32" height="44" rx="5.5" fill="url(#card-sheen)" stroke="url(#card-holo-edge)" stroke-width="1.8"/>
+  <path d="M32 20l2.8 7.2L42 30l-7.2 2.8L32 40l-2.8-7.2L22 30l7.2-2.8L32 20Z" fill="url(#card-holo-edge)"/>
+  <path d="M21 47h22" stroke="rgba(255,255,255,0.34)" stroke-width="1.6" stroke-linecap="round"/>
+</svg>

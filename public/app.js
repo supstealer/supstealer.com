@@ -1049,13 +1049,31 @@
         <circle cx="48" cy="48" r="5" fill="#070709" stroke="rgba(255,255,255,0.38)" stroke-width="1.1"/>
       </svg>`,
 
-    // Reserved obsidian blueprint slot icons (Slots 7 & 8)
-    slot07: `
+    // Deep obsidian holographic trading card prism emblem (Slot 7: 我的收藏)
+    cards: `
       <svg viewBox="0 0 96 96" fill="none" aria-hidden="true">
-        <rect x="20" y="20" width="56" height="56" rx="14" stroke="rgba(255,255,255,0.22)" stroke-width="1.5" stroke-dasharray="4 4"/>
-        <path d="M48 36v24M36 48h24" stroke="rgba(255,255,255,0.38)" stroke-width="2" stroke-linecap="round"/>
+        <defs>
+          <linearGradient id="sp-card-holo" x1="20" y1="14" x2="76" y2="82" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#f8fafc"/>
+            <stop offset="30%" stop-color="#7dd3fc"/>
+            <stop offset="56%" stop-color="#c4b5fd"/>
+            <stop offset="82%" stop-color="#fde68a"/>
+            <stop offset="100%" stop-color="#f8fafc"/>
+          </linearGradient>
+          <linearGradient id="sp-card-face" x1="22" y1="16" x2="74" y2="80" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#191c28"/>
+            <stop offset="55%" stop-color="#0e1017"/>
+            <stop offset="100%" stop-color="#171324"/>
+          </linearGradient>
+        </defs>
+        <rect x="29" y="16" width="44" height="62" rx="8" transform="rotate(8 51 47)" fill="#0c0d13" stroke="rgba(255,255,255,0.16)" stroke-width="1.3"/>
+        <rect x="23" y="16" width="46" height="64" rx="8.5" transform="rotate(-4 46 48)" fill="url(#sp-card-face)" stroke="url(#sp-card-holo)" stroke-width="1.8"/>
+        <rect x="29" y="23" width="34" height="33" rx="4" transform="rotate(-4 46 48)" fill="rgba(255,255,255,0.035)" stroke="rgba(255,255,255,0.14)" stroke-width="1"/>
+        <path d="M46 28.5l3.2 8.2 8.2 3.2-8.2 3.2-3.2 8.2-3.2-8.2-8.2-3.2 8.2-3.2 3.2-8.2Z" transform="rotate(-4 46 48)" fill="url(#sp-card-holo)"/>
+        <path d="M31 64h20M31 70h12" transform="rotate(-4 46 48)" stroke="rgba(255,255,255,0.42)" stroke-width="1.8" stroke-linecap="round"/>
       </svg>`,
 
+    // Reserved obsidian blueprint slot icon (Slot 8)
     slot08: `
       <svg viewBox="0 0 96 96" fill="none" aria-hidden="true">
         <circle cx="48" cy="48" r="29" stroke="rgba(255,255,255,0.2)" stroke-width="1.5" stroke-dasharray="4 4"/>
@@ -1166,7 +1184,7 @@
           return `
           <div class="space-card space-card--placeholder" style="transition-delay:${i * 70}ms" aria-label="${escapeHtml(sp.title)}">
             <div class="space-art space-art--${escapeHtml(sp.theme)}">
-              <div class="space-emblem">${SPACE_EMBLEMS[sp.theme] || SPACE_EMBLEMS.slot07}</div>
+              <div class="space-emblem">${SPACE_EMBLEMS[sp.theme] || SPACE_EMBLEMS.slot08}</div>
             </div>
             <div class="space-body">
               <div>
