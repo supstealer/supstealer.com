@@ -295,73 +295,35 @@ select {
 }
 
 /* ==========================================================================
-   Hero — Eclipse Refraction Lens + Moonshot Command Box
+   Hero — Compact Elevated Frosted-Glass Command Box over Flowing Marquee
    ========================================================================== */
 .hero {
   position: relative;
-  min-height: 860px;
-  padding: calc(var(--nav-h) + 28px) 24px 88px;
+  min-height: 430px;
+  padding: calc(var(--nav-h) + 46px) 24px 56px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  overflow: hidden;
-}
-
-.eclipse-stage {
-  position: relative;
-  width: 100%;
-  max-width: 1380px;
-  height: 360px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: 18px;
-  user-select: none;
-}
-
-#eclipse-canvas {
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-
-/* Subtle horizontal edge mask so marquee fades smoothly into obsidian */
-.eclipse-stage::before,
-.eclipse-stage::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 14%;
-  pointer-events: none;
-  z-index: 2;
-}
-
-.eclipse-stage::before {
-  left: 0;
-  background: linear-gradient(90deg, #000000 0%, rgba(0, 0, 0, 0) 100%);
-}
-
-.eclipse-stage::after {
-  right: 0;
-  background: linear-gradient(270deg, #000000 0%, rgba(0, 0, 0, 0) 100%);
+  justify-content: flex-start;
+  overflow-x: clip;
 }
 
 .hero-tagline {
-  font-size: clamp(23px, 2.6vw, 30px);
-  font-weight: 500;
+  position: relative;
+  z-index: 12;
+  font-size: clamp(25px, 2.8vw, 34px);
+  font-weight: 550;
   letter-spacing: 0.04em;
   color: #ffffff;
   text-align: center;
-  margin-bottom: 34px;
+  margin-bottom: 26px;
 }
 
 .hero-typing {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 42px;
+  min-height: 44px;
   cursor: pointer;
   user-select: none;
 }
@@ -390,7 +352,64 @@ select {
   }
 }
 
-/* Moonshot Signature Command / Search Box */
+/* Wrapper aligning the flowing "supstealer" marquee right behind & along the bottom of the glass search box */
+.hero-command-stage {
+  position: relative;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.hero-marquee {
+  position: absolute;
+  left: 50%;
+  top: 66%;
+  transform: translate(-50%, -50%);
+  width: 100vw;
+  max-width: 1640px;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  z-index: 1;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000000 14%, #000000 86%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000000 14%, #000000 86%, transparent 100%);
+}
+
+.hero-marquee-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: supMarqueeFlow 26s linear infinite;
+}
+
+.hero-marquee-group {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.hero-marquee-group span {
+  font-size: clamp(64px, 8.8vw, 122px);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1;
+  padding-right: 0.42em;
+  white-space: nowrap;
+  color: rgba(255, 255, 255, 0.28);
+  text-shadow: 0 0 32px rgba(255, 255, 255, 0.12);
+}
+
+@keyframes supMarqueeFlow {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+/* Translucent Frosted-Glass Command / Search Box */
 .command-wrap {
   position: relative;
   width: 100%;
@@ -406,8 +425,8 @@ select {
   opacity: 0;
   transition: opacity 0.45s var(--ease-out-expo);
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.42),
-    0 0 42px rgba(255, 255, 255, 0.16),
-    0 0 90px rgba(255, 255, 255, 0.07);
+    0 0 42px rgba(255, 255, 255, 0.14),
+    0 0 90px rgba(255, 255, 255, 0.06);
 }
 
 .command-box.is-focused .command-halo,
@@ -417,24 +436,31 @@ select {
 
 .command-box {
   position: relative;
-  background: #0c0c0c;
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(12, 13, 17, 0.44);
+  backdrop-filter: blur(18px) saturate(145%);
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: var(--radius-input);
   min-height: 132px;
   padding: 20px 22px 16px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  transition: border-color 0.3s ease, background-color 0.3s ease;
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.16),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.05),
+    0 22px 58px rgba(0, 0, 0, 0.62);
+  transition: border-color 0.3s ease, background-color 0.3s ease, box-shadow 0.3s ease;
 }
 
 .command-box:hover {
-  border-color: rgba(255, 255, 255, 0.24);
+  border-color: rgba(255, 255, 255, 0.28);
+  background: rgba(15, 16, 22, 0.5);
 }
 
 .command-box.is-focused {
-  background: #0f0f0f;
-  border-color: rgba(255, 255, 255, 0.36);
+  background: rgba(16, 18, 24, 0.56);
+  border-color: rgba(255, 255, 255, 0.38);
 }
 
 .command-input {
@@ -629,7 +655,9 @@ select {
 
 /* Engine switcher pills below Hero command box (Moonshot CTA pill row) */
 .engine-pills {
-  margin-top: 24px;
+  position: relative;
+  z-index: 12;
+  margin-top: 26px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -639,7 +667,9 @@ select {
 
 /* Recent Visits subtle strip */
 .recent-strip {
-  margin-top: 26px;
+  position: relative;
+  z-index: 12;
+  margin-top: 24px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -681,7 +711,11 @@ select {
   position: relative;
   max-width: var(--container-max);
   margin: 0 auto;
-  padding: 96px 32px;
+  padding: 80px 32px;
+}
+
+#my-space.section {
+  padding-top: 32px;
 }
 
 .section-header {
@@ -771,66 +805,72 @@ select {
 
 .space-art {
   position: relative;
-  height: 150px;
+  height: 152px;
   overflow: hidden;
-  background: #060606;
+  background: #08090c;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
 
-/* Abstract monochrome + subtle chromatic light-streak art (Moonshot Research card homage) */
-.space-art::before,
+/* Crisp dark-toned studio surfaces with subtle geometric grid — zero Gaussian blur */
+.space-art::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.032) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.032) 1px, transparent 1px);
+  background-size: 24px 24px;
+  -webkit-mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, #000 20%, transparent 90%);
+  mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, #000 20%, transparent 90%);
+  pointer-events: none;
+}
+
 .space-art::after {
   content: "";
   position: absolute;
-  inset: -20%;
-  transition: transform 0.85s var(--ease-out-expo), opacity 0.55s ease;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.02) 0%, transparent 45%, rgba(10, 10, 10, 0.72) 100%);
 }
 
-.space-card:hover .space-art::before {
-  transform: scale(1.08) translateX(6px);
+.space-art--coin {
+  background: radial-gradient(circle at 50% 48%, #1a140b 0%, #0b0a09 62%, #070708 100%);
 }
 
-.space-art--prism::before {
-  background:
-    radial-gradient(ellipse 68% 45% at 54% 58%, rgba(255, 255, 255, 0.85) 0%, rgba(255, 138, 60, 0.36) 28%, rgba(56, 128, 255, 0.22) 55%, transparent 78%),
-    linear-gradient(110deg, transparent 22%, rgba(255, 255, 255, 0.16) 48%, rgba(255, 110, 48, 0.25) 56%, transparent 80%);
-  filter: blur(14px);
+.space-art--jp {
+  background: radial-gradient(circle at 50% 48%, #10192b 0%, #090d16 62%, #07080c 100%);
 }
 
-.space-art--prism::after {
-  background: linear-gradient(180deg, transparent 35%, rgba(10, 10, 10, 0.96) 100%);
+.space-art--start {
+  background: radial-gradient(circle at 50% 48%, #0c1720 0%, #080c11 62%, #06080b 100%);
 }
 
-.space-art--monolith::before {
-  background:
-    linear-gradient(90deg, transparent 36%, rgba(255, 255, 255, 0.5) 42%, rgba(255, 255, 255, 0.08) 49%, transparent 50%),
-    radial-gradient(ellipse 85% 32% at 52% 48%, rgba(255, 255, 255, 0.34), transparent 72%);
-  filter: blur(6px);
+.space-art--music {
+  background: radial-gradient(circle at 50% 48%, #16171b 0%, #0a0b0d 62%, #060608 100%);
 }
 
-.space-art--monolith::after {
-  background: linear-gradient(180deg, transparent 30%, rgba(10, 10, 10, 0.96) 100%);
+.space-emblem {
+  position: relative;
+  z-index: 2;
+  width: 84px;
+  height: 84px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.5s var(--ease-out-expo), filter 0.4s ease;
 }
 
-.space-art--nebula::before {
-  background:
-    radial-gradient(circle at 26% 42%, rgba(255, 255, 255, 0.55), transparent 36%),
-    radial-gradient(ellipse 75% 40% at 72% 38%, rgba(255, 255, 255, 0.35), transparent 62%),
-    radial-gradient(circle at 55% 68%, rgba(160, 185, 255, 0.22), transparent 45%);
-  filter: blur(14px);
+.space-emblem svg {
+  width: 100%;
+  height: 100%;
+  display: block;
 }
 
-.space-art--nebula::after {
-  background: linear-gradient(180deg, transparent 35%, rgba(10, 10, 10, 0.96) 100%);
-}
-
-.space-art--eclipse::before {
-  background:
-    radial-gradient(circle at 50% 48%, #000000 28%, rgba(255, 255, 255, 0.85) 31%, rgba(255, 255, 255, 0.14) 39%, transparent 62%);
-  filter: blur(5px);
-}
-
-.space-art--eclipse::after {
-  background: linear-gradient(180deg, transparent 42%, rgba(10, 10, 10, 0.98) 100%);
+.space-card:hover .space-emblem {
+  transform: scale(1.07) translateY(-2px);
 }
 
 .space-body {
@@ -1842,6 +1882,180 @@ select {
   margin-top: 22px;
 }
 
+/* ==========================================================================
+   Floating Quick Search Command Palette (Spotlight Overlay)
+   ========================================================================== */
+.qs-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 240;
+  background: rgba(0, 0, 0, 0.58);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: min(12vh, 110px) 18px 24px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+.qs-backdrop.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.qs-dialog {
+  width: 100%;
+  max-width: 640px;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(13, 14, 18, 0.82);
+  backdrop-filter: blur(28px) saturate(160%);
+  -webkit-backdrop-filter: blur(28px) saturate(160%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 32px 96px rgba(0, 0, 0, 0.88);
+  overflow: hidden;
+  transform: translateY(-10px) scale(0.975);
+  transition: transform 0.28s var(--ease-out-expo);
+}
+
+.qs-backdrop.is-open .qs-dialog {
+  transform: translateY(0) scale(1);
+}
+
+.qs-input-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 18px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+.qs-search-ico {
+  color: rgba(255, 255, 255, 0.54);
+  flex-shrink: 0;
+}
+
+.qs-input {
+  flex: 1;
+  min-width: 0;
+  font-size: 16px;
+  color: #ffffff;
+  line-height: 1.4;
+}
+
+.qs-input::placeholder {
+  color: rgba(255, 255, 255, 0.36);
+}
+
+.qs-clear {
+  font-size: 12px;
+  color: var(--text-muted);
+  padding: 4px 9px;
+  border-radius: 999px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s ease, color 0.16s ease, background-color 0.16s ease;
+}
+
+.qs-dialog.has-value .qs-clear {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.qs-clear:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.qs-esc-btn {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  padding: 4px 8px;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.68);
+  transition: color 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.qs-esc-btn:hover {
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.qs-engines {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  background: rgba(255, 255, 255, 0.015);
+}
+
+.qs-eng-pill {
+  height: 27px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  background: rgba(255, 255, 255, 0.03);
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 12px;
+  transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+.qs-eng-pill:hover {
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.36);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.qs-eng-pill.active {
+  background: #ffffff;
+  color: #000000;
+  border-color: #ffffff;
+  font-weight: 600;
+}
+
+.qs-results {
+  max-height: min(52vh, 380px);
+  overflow-y: auto;
+  padding: 8px;
+}
+
+.qs-section-label {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.36);
+  padding: 8px 12px 5px;
+}
+
+.qs-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  font-size: 11.5px;
+  color: rgba(255, 255, 255, 0.42);
+  background: rgba(0, 0, 0, 0.24);
+}
+
+.qs-footer-badge {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: rgba(255, 255, 255, 0.32);
+}
+
 .toast {
   position: fixed;
   bottom: 28px;
@@ -1899,16 +2113,17 @@ select {
   }
 
   .hero {
-    min-height: 740px;
-    padding: calc(var(--nav-h) + 12px) 18px 64px;
+    min-height: 360px;
+    padding: calc(var(--nav-h) + 28px) 18px 44px;
   }
 
-  .eclipse-stage {
-    height: 250px;
+  .hero-marquee-group span {
+    font-size: 54px;
   }
 
   .hero-tagline {
-    font-size: 17px;
+    font-size: 22px;
+    margin-bottom: 20px;
   }
 
   .section {
@@ -1937,6 +2152,9 @@ select {
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+  .hero-marquee-track {
+    animation: none !important;
   }
   .reveal,
   .stagger-grid > * {

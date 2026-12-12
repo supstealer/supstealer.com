@@ -14,11 +14,20 @@
   };
 
   const rawEngine = localStorage.getItem(STORAGE_KEYS.ENGINE) || "local";
-  const initialEngine = rawEngine === "kimi" ? "qwen" : rawEngine;
+  const migratedEngine = rawEngine === "kimi" || rawEngine === "qwen" ? "deepseek" : rawEngine;
+  const initialEngine = window.SUP_DATA.engines.some((e) => e.id === migratedEngine)
+    ? migratedEngine
+    : "local";
 
-  const rawFavs = safeJsonParse(localStorage.getItem(STORAGE_KEYS.FAVS), ["b-coin", "b-qwen", "b-github", "b-recent"]);
+  const rawFavs = safeJsonParse(localStorage.getItem(STORAGE_KEYS.FAVS), [
+    "b-coin",
+    "b-gemini",
+    "b-deepseek",
+    "b-github",
+    "b-recent",
+  ]);
   const migratedFavs = rawFavs
-    .map((id) => (id === "b-kimi" ? "b-qwen" : id))
+    .map((id) => (id === "b-kimi" ? "b-deepseek" : id))
     .filter((id) => id !== "b-jpsync" && id !== "b-moonshot-api");
 
   const state = {
@@ -359,6 +368,64 @@
   }
 
   /* ------------------------------------------------------------------------
+     Reliable Clipboard Copy & Smart Multi-Engine Search Launcher
+     - Google / Bing / GitHub / Perplexity: native URL query prefill (?q=)
+     - Gemini / DeepSeek: auto-copies prompt synchronously inside user gesture
+       before opening tab so Ctrl+V pastes immediately + appends ?q=
+     ------------------------------------------------------------------------ */
+  function getEngineById(id) {
+    return window.SUP_DATA.engines.find((e) => e.id === id) || window.SUP_DATA.engines[0];
+  }
+
+  function buildEngineUrl(eng, q) {
+    if (!eng || !eng.url) return "";
+    const encoded = encodeURIComponent(q);
+    if (eng.queryParam) {
+      const sep = eng.url.includes("?") ? "&" : "?";
+      return `${eng.url}${sep}${eng.queryParam}=${encoded}`;
+    }
+    return eng.url + encoded;
+  }
+
+  function copyTextReliably(text) {
+    if (!text) return false;
+    let copied = false;
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.top = "-9999px";
+      ta.style.left = "-9999px";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      copied = document.execCommand("copy");
+      document.body.removeChild(ta);
+    } catch {
+      copied = false;
+    }
+    if (!copied && navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).catch(() => {});
+      copied = true;
+    }
+    return copied;
+  }
+
+  function launchEngineSearch(eng, q) {
+    const clean = (q || "").trim();
+    if (!eng || !clean) return;
+    const targetUrl = buildEngineUrl(eng, clean);
+    if (eng.copyOnLaunch) {
+      copyTextReliably(clean);
+      showToast(`已复制内容并打开 ${eng.label}，按 Ctrl+V 直接粘贴`);
+    }
+    window.open(targetUrl, "_blank", "noopener,noreferrer");
+  }
+
+  /* ------------------------------------------------------------------------
      Hero Command & Search Box (Instant Filter + URL Open + Multi-Engine)
      ------------------------------------------------------------------------ */
   function filterBookmarksByQuery(q) {
@@ -382,6 +449,58 @@
       .map((x) => x.bm);
   }
 
+  function buildSearchRows(q, eng, limit = 6) {
+    const matches = filterBookmarksByQuery(q).slice(0, limit);
+    const rows = [];
+
+    if (looksLikeUrl(q)) {
+      const directUrl = normalizeUrl(q);
+      rows.push({
+        type: "url",
+        name: `直接访问 ${getHost(directUrl)}`,
+        sub: directUrl,
+        url: directUrl,
+        icon: "globe",
+        host: "直达网址",
+      });
+    }
+
+    const activeSearchEngine = eng.url ? eng : window.SUP_DATA.engines[1];
+    const searchRow = {
+      type: "search",
+      engineId: activeSearchEngine.id,
+      queryText: q,
+      name: activeSearchEngine.copyOnLaunch
+        ? `向 ${activeSearchEngine.label} 提问「${q}」`
+        : `在 ${activeSearchEngine.label} 中搜索「${q}」`,
+      sub: activeSearchEngine.copyOnLaunch
+        ? `自动复制到剪贴板并打开 ${activeSearchEngine.label}（Ctrl+V 粘贴）`
+        : buildEngineUrl(activeSearchEngine, q),
+      url: buildEngineUrl(activeSearchEngine, q),
+      icon: activeSearchEngine.copyOnLaunch ? "sparkles" : "search",
+      host: activeSearchEngine.label,
+    };
+
+    const bmRows = matches.map((bm) => ({
+      type: "bm",
+      name: bm.name,
+      sub: bm.desc || bm.url,
+      url: bm.url,
+      icon: bm.icon || "link",
+      host: getHost(bm.url),
+    }));
+
+    if (eng.id !== "local") {
+      rows.push(searchRow, ...bmRows);
+    } else {
+      rows.push(...bmRows, searchRow);
+    }
+
+    return rows;
+  }
+
+  let syncHeroEnginePills = () => {};
+
   function initCommandBar() {
     const box = document.getElementById("command-box");
     const input = document.getElementById("command-input");
@@ -391,8 +510,10 @@
     const suggEl = document.getElementById("command-suggestions");
     const pillsWrap = document.getElementById("engine-pills");
 
+    let currentRows = [];
+
     function currentEngine() {
-      return window.SUP_DATA.engines.find((e) => e.id === state.engineId) || window.SUP_DATA.engines[0];
+      return getEngineById(state.engineId);
     }
 
     function renderEnginePills() {
@@ -408,14 +529,22 @@
       updateHint();
     }
 
+    syncHeroEnginePills = () => {
+      renderEnginePills();
+      if (input.value.trim()) renderSuggestions();
+    };
+
     function updateHint() {
       const q = input.value.trim();
       const eng = currentEngine();
       if (!q) {
-        hintEl.textContent =
-          eng.id === "local"
-            ? "按 / 快速聚焦 · 支持站内书签模糊检索与网址直达"
-            : `当前引擎：${eng.label} · 按 Enter 立即检索`;
+        if (eng.id === "local") {
+          hintEl.textContent = "按 / 打开悬浮检索 · 支持站内书签模糊检索与网址直达";
+        } else if (eng.copyOnLaunch) {
+          hintEl.textContent = `当前引擎：${eng.label} · 按 Enter 自动复制提问并直达（Ctrl+V 粘贴）`;
+        } else {
+          hintEl.textContent = `当前引擎：${eng.label} · 按 Enter 直接带入关键词搜索`;
+        }
         return;
       }
       if (looksLikeUrl(q)) {
@@ -426,66 +555,35 @@
       if (eng.id === "local") {
         hintEl.textContent = matches.length
           ? `匹配 ${matches.length} 个站点 · Enter 打开首项 · ↑↓ 选择`
-          : `站内未找到「${q}」· 按 Enter 将使用 Google 搜索`;
+          : `站内未找到「${q}」· 按 Enter 将在 Google 中直接搜索`;
+      } else if (eng.copyOnLaunch) {
+        hintEl.textContent = `按 Enter 自动复制「${q}」并打开 ${eng.label}（Ctrl+V 粘贴）`;
       } else {
         hintEl.textContent = matches.length
           ? `站内匹配 ${matches.length} 项 · Enter 直接在 ${eng.label} 中搜索`
-          : `按 Enter 在 ${eng.label} 中搜索「${q}」`;
+          : `按 Enter 在 ${eng.label} 中直接搜索「${q}」`;
       }
     }
 
     function renderSuggestions() {
       const q = input.value.trim();
       if (!q) {
+        currentRows = [];
         suggEl.classList.remove("is-open");
         suggEl.innerHTML = "";
         return;
       }
 
-      const matches = filterBookmarksByQuery(q).slice(0, 6);
-      const rows = [];
-
-      if (looksLikeUrl(q)) {
-        const directUrl = normalizeUrl(q);
-        rows.push({
-          type: "url",
-          name: `直接访问 ${getHost(directUrl)}`,
-          sub: directUrl,
-          url: directUrl,
-          icon: "globe",
-          host: "直达网址",
-        });
-      }
-
-      matches.forEach((bm) => {
-        rows.push({
-          type: "bm",
-          name: bm.name,
-          sub: bm.desc || bm.url,
-          url: bm.url,
-          icon: bm.icon || "link",
-          host: getHost(bm.url),
-        });
-      });
-
-      const eng = currentEngine();
-      const fallbackEngine = eng.url ? eng : window.SUP_DATA.engines[1];
-      rows.push({
-        type: "search",
-        name: `在 ${fallbackEngine.label} 中搜索「${q}」`,
-        sub: fallbackEngine.url + q,
-        url: fallbackEngine.url + encodeURIComponent(q),
-        icon: "search",
-        host: fallbackEngine.label,
-      });
-
+      const rows = buildSearchRows(q, currentEngine(), 6);
+      currentRows = rows;
       state.selectedSuggestion = Math.min(state.selectedSuggestion, rows.length - 1);
+
       suggEl.innerHTML = rows
         .map(
           (item, i) => `
           <a class="suggestion-item ${i === state.selectedSuggestion ? "is-selected" : ""}"
              href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer"
-             data-sugg-idx="${i}" data-sugg-name="${escapeHtml(item.name)}" data-cursor-hover="true">
+             data-sugg-idx="${i}" data-cursor-hover="true">
             <span class="suggestion-left">
               <span class="suggestion-icon">${item.type === "bm" ? siteIconHtml(item.url, item.icon, 18) : iconSvg(item.icon, 15)}</span>
               <span class="suggestion-meta">
@@ -501,6 +599,18 @@
       suggEl.classList.add("is-open");
     }
 
+    function launchRowItem(item) {
+      if (!item) return;
+      if (item.type === "search") {
+        launchEngineSearch(getEngineById(item.engineId), item.queryText);
+        return;
+      }
+      if (item.url) {
+        recordVisit({ name: item.type === "url" ? getHost(item.url) : item.name, url: item.url });
+        window.open(item.url, "_blank", "noopener,noreferrer");
+      }
+    }
+
     function executeLaunch() {
       const q = input.value.trim();
       if (!q) {
@@ -508,37 +618,18 @@
         return;
       }
 
-      // If user explicitly navigated suggestion dropdown or is in local mode
-      const eng = currentEngine();
-      if (looksLikeUrl(q)) {
-        const url = normalizeUrl(q);
-        recordVisit({ name: getHost(url), url });
-        window.open(url, "_blank", "noopener,noreferrer");
-        return;
+      if (!currentRows.length) {
+        currentRows = buildSearchRows(q, currentEngine(), 6);
       }
-
-      if (eng.id !== "local" && state.selectedSuggestion === 0) {
-        // Check if first suggestion is a bookmark or search; for explicit search engine launch directly
-        const targetUrl = eng.url + encodeURIComponent(q);
-        window.open(targetUrl, "_blank", "noopener,noreferrer");
-        return;
-      }
-
-      const activeLink = suggEl.querySelector(`.suggestion-item[data-sugg-idx="${state.selectedSuggestion}"]`);
-      if (activeLink) {
-        const url = activeLink.getAttribute("href");
-        const name = activeLink.getAttribute("data-sugg-name");
-        if (url && !name.startsWith("在 ")) {
-          recordVisit({ name, url });
-        }
-        window.open(url, "_blank", "noopener,noreferrer");
-      }
+      const chosen = currentRows[state.selectedSuggestion] || currentRows[0];
+      launchRowItem(chosen);
     }
 
     pillsWrap.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-engine]");
       if (!btn) return;
       state.engineId = btn.dataset.engine;
+      state.selectedSuggestion = 0;
       saveState();
       renderEnginePills();
       renderSuggestions();
@@ -565,14 +656,13 @@
     });
 
     input.addEventListener("keydown", (e) => {
-      const items = suggEl.querySelectorAll(".suggestion-item");
-      if (e.key === "ArrowDown" && items.length) {
+      if (e.key === "ArrowDown" && currentRows.length) {
         e.preventDefault();
-        state.selectedSuggestion = (state.selectedSuggestion + 1) % items.length;
+        state.selectedSuggestion = (state.selectedSuggestion + 1) % currentRows.length;
         renderSuggestions();
-      } else if (e.key === "ArrowUp" && items.length) {
+      } else if (e.key === "ArrowUp" && currentRows.length) {
         e.preventDefault();
-        state.selectedSuggestion = (state.selectedSuggestion - 1 + items.length) % items.length;
+        state.selectedSuggestion = (state.selectedSuggestion - 1 + currentRows.length) % currentRows.length;
         renderSuggestions();
       } else if (e.key === "Enter" && !e.shiftKey) {
         e.preventDefault();
@@ -580,6 +670,7 @@
       } else if (e.key === "Escape") {
         input.value = "";
         state.query = "";
+        currentRows = [];
         box.classList.remove("has-value");
         suggEl.classList.remove("is-open");
         updateHint();
@@ -591,6 +682,7 @@
     clearBtn.addEventListener("click", () => {
       input.value = "";
       state.query = "";
+      currentRows = [];
       box.classList.remove("has-value");
       suggEl.classList.remove("is-open");
       updateHint();
@@ -601,21 +693,361 @@
     sendBtn.addEventListener("click", executeLaunch);
 
     suggEl.addEventListener("mousedown", (e) => {
+      if (e.target.closest(".suggestion-item")) {
+        // Keep focus inside input so dropdown doesn't close before click fires
+        e.preventDefault();
+      }
+    });
+
+    suggEl.addEventListener("click", (e) => {
       const link = e.target.closest(".suggestion-item");
       if (!link) return;
-      const name = link.getAttribute("data-sugg-name");
-      const url = link.getAttribute("href");
-      if (url && name && !name.startsWith("在 ")) {
-        recordVisit({ name, url });
-      }
+      e.preventDefault();
+      const idx = Number(link.getAttribute("data-sugg-idx"));
+      launchRowItem(currentRows[idx]);
+      suggEl.classList.remove("is-open");
     });
 
     renderEnginePills();
   }
 
   /* ------------------------------------------------------------------------
-     Section 2: My Spaces (Cloudflare Services Showcase)
+     Floating Quick Search Command Palette (Spotlight Overlay over Current View)
      ------------------------------------------------------------------------ */
+  let openQuickSearch = () => {};
+  let closeQuickSearch = () => {};
+
+  function initQuickSearch() {
+    const backdrop = document.getElementById("quick-search-modal");
+    const dialog = backdrop?.querySelector(".qs-dialog");
+    const input = document.getElementById("qs-input");
+    const clearBtn = document.getElementById("qs-clear");
+    const closeBtn = document.getElementById("qs-close");
+    const enginesWrap = document.getElementById("qs-engines");
+    const resultsWrap = document.getElementById("qs-results");
+    const hintEl = document.getElementById("qs-hint");
+
+    if (!backdrop || !input || !enginesWrap || !resultsWrap) return;
+
+    let qsSelected = 0;
+    let qsItems = [];
+
+    function renderQsEngines() {
+      enginesWrap.innerHTML = window.SUP_DATA.engines
+        .map(
+          (eng) =>
+            `<button type="button" class="qs-eng-pill ${eng.id === state.engineId ? "active" : ""}" data-qs-engine="${eng.id}" data-cursor-hover="true">${escapeHtml(eng.label)}</button>`
+        )
+        .join("");
+
+      const eng = getEngineById(state.engineId);
+      input.placeholder = eng.placeholder;
+      if (hintEl) {
+        hintEl.textContent = eng.copyOnLaunch
+          ? `↑↓ 选择 · Enter 复制并直达 ${eng.label} · Tab 切引擎 · ESC 关闭`
+          : "↑↓ 选择 · Enter 直达 · Tab 切引擎 · ESC 关闭";
+      }
+    }
+
+    function buildDefaultQsGroups() {
+      const flat = [];
+      const htmlParts = [];
+
+      if (state.recent.length) {
+        htmlParts.push('<div class="qs-section-label">最近访问</div>');
+        state.recent.slice(0, 4).forEach((r) => {
+          const idx = flat.length;
+          const item = {
+            type: "bm",
+            name: r.name,
+            sub: r.url,
+            url: r.url,
+            icon: "link",
+            host: getHost(r.url),
+          };
+          flat.push(item);
+          htmlParts.push(renderQsRowHtml(item, idx));
+        });
+      }
+
+      htmlParts.push('<div class="qs-section-label">我的空间</div>');
+      window.SUP_DATA.mySpaces.forEach((sp) => {
+        const idx = flat.length;
+        const item = {
+          type: "bm",
+          name: sp.title,
+          sub: sp.desc,
+          url: sp.url,
+          icon: "globe",
+          host: sp.host,
+        };
+        flat.push(item);
+        htmlParts.push(renderQsRowHtml(item, idx));
+      });
+
+      const favItems = getAllBookmarks().filter((b) => state.favs.has(b.id)).slice(0, 5);
+      if (favItems.length) {
+        htmlParts.push('<div class="qs-section-label">已收藏站点</div>');
+        favItems.forEach((bm) => {
+          const idx = flat.length;
+          const item = {
+            type: "bm",
+            name: bm.name,
+            sub: bm.desc || bm.url,
+            url: bm.url,
+            icon: bm.icon || "link",
+            host: getHost(bm.url),
+          };
+          flat.push(item);
+          htmlParts.push(renderQsRowHtml(item, idx));
+        });
+      }
+
+      return { flat, html: htmlParts.join("") };
+    }
+
+    function renderQsRowHtml(item, idx) {
+      return `
+        <a class="suggestion-item ${idx === qsSelected ? "is-selected" : ""}"
+           href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer"
+           data-qs-idx="${idx}" data-cursor-hover="true">
+          <span class="suggestion-left">
+            <span class="suggestion-icon">${item.type === "bm" ? siteIconHtml(item.url, item.icon, 18) : iconSvg(item.icon, 15)}</span>
+            <span class="suggestion-meta">
+              <div class="suggestion-title">${escapeHtml(item.name)}</div>
+              <div class="suggestion-sub">${escapeHtml(item.sub)}</div>
+            </span>
+          </span>
+          <span class="suggestion-host">${escapeHtml(item.host)}</span>
+        </a>`;
+    }
+
+    function renderQsResults() {
+      const q = input.value.trim();
+      dialog?.classList.toggle("has-value", Boolean(q));
+
+      if (!q) {
+        const built = buildDefaultQsGroups();
+        qsItems = built.flat;
+        qsSelected = Math.min(qsSelected, Math.max(0, qsItems.length - 1));
+        resultsWrap.innerHTML = built.html;
+        highlightSelectedRow();
+        return;
+      }
+
+      const rows = buildSearchRows(q, getEngineById(state.engineId), 8);
+      qsItems = rows;
+      qsSelected = Math.min(qsSelected, Math.max(0, rows.length - 1));
+      resultsWrap.innerHTML = rows.map((item, idx) => renderQsRowHtml(item, idx)).join("");
+      highlightSelectedRow();
+    }
+
+    function highlightSelectedRow() {
+      const els = resultsWrap.querySelectorAll(".suggestion-item");
+      els.forEach((el, idx) => {
+        const isSel = idx === qsSelected;
+        el.classList.toggle("is-selected", isSel);
+        if (isSel) el.scrollIntoView({ block: "nearest" });
+      });
+    }
+
+    function launchQsItem(item) {
+      if (!item) return;
+      if (item.type === "search") {
+        launchEngineSearch(getEngineById(item.engineId), item.queryText);
+      } else if (item.url) {
+        recordVisit({ name: item.type === "url" ? getHost(item.url) : item.name, url: item.url });
+        window.open(item.url, "_blank", "noopener,noreferrer");
+      }
+      closeQuickSearch();
+    }
+
+    openQuickSearch = () => {
+      if (backdrop.classList.contains("is-open")) {
+        input.focus();
+        input.select();
+        return;
+      }
+      qsSelected = 0;
+      renderQsEngines();
+      renderQsResults();
+      backdrop.classList.add("is-open");
+      requestAnimationFrame(() => {
+        input.focus();
+        input.select();
+      });
+    };
+
+    closeQuickSearch = () => {
+      backdrop.classList.remove("is-open");
+    };
+
+    enginesWrap.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-qs-engine]");
+      if (!btn) return;
+      state.engineId = btn.dataset.qsEngine;
+      qsSelected = 0;
+      saveState();
+      renderQsEngines();
+      syncHeroEnginePills();
+      renderQsResults();
+      input.focus();
+    });
+
+    input.addEventListener("input", () => {
+      qsSelected = 0;
+      renderQsResults();
+    });
+
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowDown" && qsItems.length) {
+        e.preventDefault();
+        qsSelected = (qsSelected + 1) % qsItems.length;
+        highlightSelectedRow();
+      } else if (e.key === "ArrowUp" && qsItems.length) {
+        e.preventDefault();
+        qsSelected = (qsSelected - 1 + qsItems.length) % qsItems.length;
+        highlightSelectedRow();
+      } else if (e.key === "Tab") {
+        e.preventDefault();
+        const engines = window.SUP_DATA.engines;
+        const curIdx = engines.findIndex((en) => en.id === state.engineId);
+        const nextIdx = (curIdx + (e.shiftKey ? -1 : 1) + engines.length) % engines.length;
+        state.engineId = engines[nextIdx].id;
+        qsSelected = 0;
+        saveState();
+        renderQsEngines();
+        syncHeroEnginePills();
+        renderQsResults();
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        launchQsItem(qsItems[qsSelected] || qsItems[0]);
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        closeQuickSearch();
+      }
+    });
+
+    clearBtn?.addEventListener("click", () => {
+      input.value = "";
+      qsSelected = 0;
+      renderQsResults();
+      input.focus();
+    });
+
+    closeBtn?.addEventListener("click", closeQuickSearch);
+
+    backdrop.addEventListener("click", (e) => {
+      if (e.target === backdrop) closeQuickSearch();
+    });
+
+    resultsWrap.addEventListener("click", (e) => {
+      const link = e.target.closest(".suggestion-item");
+      if (!link) return;
+      e.preventDefault();
+      const idx = Number(link.getAttribute("data-qs-idx"));
+      launchQsItem(qsItems[idx]);
+    });
+  }
+
+  /* ------------------------------------------------------------------------
+     Section 2: My Spaces — Crisp Deep-Toned Custom Emblems (Zero Blur)
+     ------------------------------------------------------------------------ */
+  const SPACE_EMBLEMS = {
+    // Deep obsidian-amber metallic Bitcoin emblem
+    coin: `
+      <svg viewBox="0 0 96 96" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="sp-btc-ring" x1="16" y1="12" x2="80" y2="84" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#f3c677"/>
+            <stop offset="50%" stop-color="#c6832d"/>
+            <stop offset="100%" stop-color="#6b4314"/>
+          </linearGradient>
+          <linearGradient id="sp-btc-face" x1="18" y1="18" x2="78" y2="78" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#1d1812"/>
+            <stop offset="100%" stop-color="#0d0b09"/>
+          </linearGradient>
+          <linearGradient id="sp-btc-glyph" x1="34" y1="24" x2="62" y2="72" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#fbe1a8"/>
+            <stop offset="55%" stop-color="#e5a648"/>
+            <stop offset="100%" stop-color="#b57122"/>
+          </linearGradient>
+        </defs>
+        <circle cx="48" cy="48" r="42" stroke="rgba(229,166,72,0.16)" stroke-width="1" stroke-dasharray="3 4"/>
+        <circle cx="48" cy="48" r="34" fill="url(#sp-btc-face)" stroke="url(#sp-btc-ring)" stroke-width="2"/>
+        <circle cx="48" cy="48" r="28.5" stroke="rgba(243,198,119,0.22)" stroke-width="1"/>
+        <g transform="rotate(10 48 48)">
+          <path d="M44 26v6m7-6v6M44 64v6m7-6v6" stroke="url(#sp-btc-glyph)" stroke-width="3" stroke-linecap="round"/>
+          <path d="M38 32h14.5c4.6 0 8 2.7 8 7.1 0 3.3-2 5.7-5 6.6 3.9.8 6.5 3.6 6.5 7.7 0 5.1-3.9 8.6-9.8 8.6H38V32Z" stroke="url(#sp-btc-glyph)" stroke-width="3.2" stroke-linejoin="round"/>
+          <path d="M38 46.5h13.5" stroke="url(#sp-btc-glyph)" stroke-width="3" stroke-linecap="round"/>
+        </g>
+      </svg>`,
+
+    // Authentic BubeiJapanese Android App Icon (exact vector from BubeiJapanese project)
+    jp: `
+      <svg viewBox="0 0 108 108" fill="none" aria-hidden="true">
+        <defs>
+          <clipPath id="sp-bubei-clip">
+            <rect x="10" y="10" width="88" height="88" rx="22"/>
+          </clipPath>
+        </defs>
+        <rect x="6" y="6" width="96" height="96" rx="25" stroke="rgba(233,161,120,0.18)" stroke-width="1"/>
+        <g clip-path="url(#sp-bubei-clip)">
+          <rect x="10" y="10" width="88" height="88" fill="#162138"/>
+          <path d="M10,60 Q54,46 98,66 L98,98 L10,98 Z" fill="#223456"/>
+          <circle cx="54" cy="50" r="19" fill="#E9A178"/>
+          <path d="M37,43 h34 v3.4 h-34 z M45.5,36 h3.4 v32 h-3.4 z M59.1,36 h3.4 v32 h-3.4 z M40.5,53.5 h27 v3.4 h-27 z" fill="#F6F1E9"/>
+        </g>
+        <rect x="10.75" y="10.75" width="86.5" height="86.5" rx="21.25" stroke="rgba(255,255,255,0.18)" stroke-width="1.5"/>
+      </svg>`,
+
+    // Deep dark sci-fi Cyber HUD / Holographic Reticle emblem
+    start: `
+      <svg viewBox="0 0 96 96" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="sp-tech-ring" x1="14" y1="14" x2="82" y2="82" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#e2f2ff"/>
+            <stop offset="50%" stop-color="#56ccf2"/>
+            <stop offset="100%" stop-color="#1e3a5f"/>
+          </linearGradient>
+        </defs>
+        <path d="M16 28V16h12M68 16h12v12M80 68v12H68M28 80H16V68" stroke="rgba(86,204,242,0.55)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="48" cy="48" r="30" fill="#0b1118" stroke="url(#sp-tech-ring)" stroke-width="1.8"/>
+        <circle cx="48" cy="48" r="22" stroke="rgba(226,242,255,0.34)" stroke-width="1.2" stroke-dasharray="6 4"/>
+        <polygon points="48,31 62,39.5 62,56.5 48,65 34,56.5 34,39.5" fill="rgba(86,204,242,0.08)" stroke="rgba(226,242,255,0.78)" stroke-width="1.4"/>
+        <path d="M48 18v6M48 72v6M18 48h6M72 48h6" stroke="rgba(86,204,242,0.65)" stroke-width="1.5" stroke-linecap="round"/>
+        <circle cx="48" cy="48" r="4.2" fill="#e2f4ff"/>
+        <circle cx="48" cy="48" r="9.5" stroke="rgba(86,204,242,0.5)" stroke-width="1.1"/>
+      </svg>`,
+
+    // Deep obsidian-silver studio Vinyl / CD Disc emblem
+    music: `
+      <svg viewBox="0 0 96 96" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="sp-disc-sheen" x1="16" y1="14" x2="80" y2="82" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#2b2e35"/>
+            <stop offset="28%" stop-color="#111216"/>
+            <stop offset="50%" stop-color="#484c57"/>
+            <stop offset="72%" stop-color="#111216"/>
+            <stop offset="100%" stop-color="#26282e"/>
+          </linearGradient>
+          <linearGradient id="sp-disc-rim" x1="14" y1="14" x2="82" y2="82" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="rgba(255,255,255,0.62)"/>
+            <stop offset="50%" stop-color="rgba(255,255,255,0.16)"/>
+            <stop offset="100%" stop-color="rgba(255,255,255,0.48)"/>
+          </linearGradient>
+        </defs>
+        <circle cx="48" cy="48" r="36" fill="url(#sp-disc-sheen)" stroke="url(#sp-disc-rim)" stroke-width="1.6"/>
+        <circle cx="48" cy="48" r="30.5" stroke="rgba(255,255,255,0.13)" stroke-width="0.9"/>
+        <circle cx="48" cy="48" r="25.5" stroke="rgba(255,255,255,0.1)" stroke-width="0.9"/>
+        <circle cx="48" cy="48" r="20.5" stroke="rgba(255,255,255,0.12)" stroke-width="0.9"/>
+        <path d="M23 30 A30 30 0 0 1 42 19" stroke="rgba(255,255,255,0.34)" stroke-width="1.8" stroke-linecap="round"/>
+        <path d="M73 66 A30 30 0 0 1 54 77" stroke="rgba(255,255,255,0.28)" stroke-width="1.8" stroke-linecap="round"/>
+        <circle cx="48" cy="48" r="13.5" fill="#18191e" stroke="rgba(255,255,255,0.52)" stroke-width="1.3"/>
+        <circle cx="48" cy="48" r="5" fill="#070709" stroke="rgba(255,255,255,0.38)" stroke-width="1.1"/>
+      </svg>`,
+  };
+
   function renderMySpaces() {
     const grid = document.getElementById("spaces-grid");
     if (!grid) return;
@@ -624,7 +1056,9 @@
         (sp, i) => `
       <a class="space-card" href="${escapeHtml(sp.url)}" target="_blank" rel="noopener noreferrer"
          style="transition-delay:${i * 70}ms" data-space-name="${escapeHtml(sp.title)}" data-cursor-hover="true">
-        <div class="space-art space-art--${escapeHtml(sp.theme)}"></div>
+        <div class="space-art space-art--${escapeHtml(sp.theme)}">
+          <div class="space-emblem">${SPACE_EMBLEMS[sp.theme] || SPACE_EMBLEMS.coin}</div>
+        </div>
         <div class="space-body">
           <div>
             <div class="space-tag">${escapeHtml(sp.tag)}</div>
@@ -1068,11 +1502,12 @@
     const resetBtn = document.getElementById("reset-config-btn");
     if (resetBtn) {
       resetBtn.addEventListener("click", () => {
-        state.favs = new Set(["b-coin", "b-qwen", "b-github", "b-recent"]);
+        state.favs = new Set(["b-coin", "b-gemini", "b-deepseek", "b-github", "b-recent"]);
         state.customBookmarks = [];
         state.recent = [];
         state.engineId = "local";
         saveState();
+        syncHeroEnginePills();
         renderRecent();
         renderCategoryPills();
         renderDirectory();
@@ -1113,38 +1548,40 @@
 
     document.querySelectorAll(".reveal, .stagger-grid").forEach((el) => io.observe(el));
 
-    // Top search pill focuses hero input smoothly
+    // Top-right 快速检索 opens floating overlay directly over current scroll position
     const navSearchBtn = document.getElementById("nav-search-btn");
-    const cmdInput = document.getElementById("command-input");
-    if (navSearchBtn && cmdInput) {
+    if (navSearchBtn) {
       navSearchBtn.addEventListener("click", () => {
-        window.scrollTo({ top: 0, behavior: "smooth" });
-        setTimeout(() => cmdInput.focus(), 220);
+        openQuickSearch();
       });
     }
 
-    // Click Turing tape doodle to jump to command input
+    // Click Turing tape doodle opens floating quick search directly
     const tapeCanvas = document.getElementById("doodle-tape");
-    if (tapeCanvas && cmdInput) {
+    if (tapeCanvas) {
       tapeCanvas.addEventListener("click", () => {
-        window.scrollTo({ top: 0, behavior: "smooth" });
-        setTimeout(() => cmdInput.focus(), 240);
+        openQuickSearch();
       });
     }
 
-    // Global keyboard shortcuts: / or Cmd/Ctrl+K to search, N to add bookmark, 1-6 categories
+    // Global keyboard shortcuts: / or Cmd/Ctrl+K for floating search, N to add bookmark, 1-6 categories
     window.addEventListener("keydown", (e) => {
       const tag = document.activeElement && document.activeElement.tagName;
       const isTyping = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+      const qsModal = document.getElementById("quick-search-modal");
 
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        window.scrollTo({ top: 0, behavior: "smooth" });
-        setTimeout(() => cmdInput && cmdInput.focus(), 160);
+        if (qsModal?.classList.contains("is-open")) {
+          closeQuickSearch();
+        } else {
+          openQuickSearch();
+        }
         return;
       }
 
       if (e.key === "Escape") {
+        closeQuickSearch();
         closeModal();
         document.querySelectorAll(".popover-anchor").forEach((a) => {
           a.classList.remove("is-open");
@@ -1157,8 +1594,7 @@
 
       if (e.key === "/") {
         e.preventDefault();
-        window.scrollTo({ top: 0, behavior: "smooth" });
-        setTimeout(() => cmdInput && cmdInput.focus(), 160);
+        openQuickSearch();
       } else if (e.key.toLowerCase() === "n") {
         e.preventDefault();
         openModal();
@@ -1205,6 +1641,7 @@
     initCustomCursor();
     initHeroTypewriter();
     initCommandBar();
+    initQuickSearch();
     renderMySpaces();
     initShowcase();
     initDirectory();

@@ -4,13 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>supstealer</title>
-  <meta name="description" content="supstealer 个人暗面导航站：透明有机折射透镜美学，一站式直达私有服务、AI 模型、开发工具与前沿设计灵感。" />
+  <meta name="description" content="supstealer 个人暗面导航站：极简液态磨砂玻璃美学，一站式直达私有服务、AI 模型、开发工具与前沿设计灵感。" />
   <meta name="theme-color" content="#000000" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=M+PLUS+1:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=5" />
+  <link rel="stylesheet" href="/styles.css?v=6" />
 </head>
 <body>
   <!-- Custom Moonshot Floating Ring Cursor -->
@@ -47,7 +47,7 @@
       </nav>
 
       <div class="nav-actions">
-        <button type="button" id="nav-search-btn" class="nav-kbd-btn" data-cursor-hover="true" aria-label="聚焦搜索框">
+        <button type="button" id="nav-search-btn" class="nav-kbd-btn" data-cursor-hover="true" aria-label="打开悬浮快速检索" aria-haspopup="dialog" aria-controls="quick-search-modal">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
             <circle cx="11" cy="11" r="7" />
             <path d="m21 21-4.3-4.3" />
@@ -61,46 +61,56 @@
   </header>
 
   <main id="top">
-    <!-- Section 1: Hero — Real-Time WebGL Translucent Organic Worm Refraction Lens + Command Box -->
+    <!-- Section 1: Hero — Compact Elevated Frosted-Glass Command Box over Flowing "supstealer" Marquee -->
     <section class="hero" aria-label="导航主入口">
-      <div class="eclipse-stage">
-        <canvas id="eclipse-canvas" aria-label="有机透明透镜折射动效"></canvas>
-      </div>
-
       <h1 id="hero-typing" class="hero-tagline hero-typing" aria-label="你好，Hello！" title="点击重播打字动效" data-cursor-hover="true">
         <span id="hero-typing-text" class="typing-text">你好，Hello！</span><span class="typing-caret" aria-hidden="true"></span>
       </h1>
 
-      <div class="command-wrap">
-        <div id="command-box" class="command-box">
-          <div class="command-halo" aria-hidden="true"></div>
-          <textarea
-            id="command-input"
-            class="command-input"
-            rows="2"
-            autocomplete="off"
-            spellcheck="false"
-            placeholder="搜索书签、输入网址，或按 Enter 跳转首项..."
-            aria-label="导航检索与网址直达输入框"
-          ></textarea>
-          <div class="command-footer">
-            <div class="command-hint">
-              <span class="command-mode-dot" aria-hidden="true"></span>
-              <span id="command-hint-text">按 / 快速聚焦 · 支持站内书签模糊检索与网址直达</span>
+      <div class="hero-command-stage">
+        <!-- Seamless flowing typographic ribbon passing directly underneath the frosted-glass search box -->
+        <div class="hero-marquee" aria-hidden="true">
+          <div class="hero-marquee-track">
+            <div class="hero-marquee-group">
+              <span>supstealer</span><span>supstealer</span><span>supstealer</span><span>supstealer</span>
             </div>
-            <div class="command-actions">
-              <button type="button" id="command-clear" class="command-clear" data-cursor-hover="true">清空</button>
-              <button type="button" id="command-send" class="send-btn" title="立即访问 / 搜索 (Enter)" aria-label="立即访问或搜索" data-cursor-hover="true">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M12 19V5M5 12l7-7 7 7" />
-                </svg>
-              </button>
+            <div class="hero-marquee-group" aria-hidden="true">
+              <span>supstealer</span><span>supstealer</span><span>supstealer</span><span>supstealer</span>
             </div>
           </div>
         </div>
 
-        <!-- Live Inline Suggestions -->
-        <div id="command-suggestions" class="command-suggestions" role="listbox" aria-label="匹配结果"></div>
+        <div class="command-wrap">
+          <div id="command-box" class="command-box">
+            <div class="command-halo" aria-hidden="true"></div>
+            <textarea
+              id="command-input"
+              class="command-input"
+              rows="2"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="搜索书签、输入网址，或按 Enter 跳转首项..."
+              aria-label="导航检索与网址直达输入框"
+            ></textarea>
+            <div class="command-footer">
+              <div class="command-hint">
+                <span class="command-mode-dot" aria-hidden="true"></span>
+                <span id="command-hint-text">按 / 打开悬浮检索 · 支持站内书签模糊检索与多引擎直达</span>
+              </div>
+              <div class="command-actions">
+                <button type="button" id="command-clear" class="command-clear" data-cursor-hover="true">清空</button>
+                <button type="button" id="command-send" class="send-btn" title="立即访问 / 搜索 (Enter)" aria-label="立即访问或搜索" data-cursor-hover="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 19V5M5 12l7-7 7 7" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Live Inline Suggestions -->
+          <div id="command-suggestions" class="command-suggestions" role="listbox" aria-label="匹配结果"></div>
+        </div>
       </div>
 
       <!-- Engine Switcher Pills -->
@@ -275,8 +285,8 @@
         <div class="popover-anchor">
           <button type="button" class="pill-btn" data-cursor-hover="true">交互与快捷键</button>
           <div class="moon-popover">
-            <div class="popover-row"><span>快速聚焦搜索</span><span class="kbd-chip">/</span></div>
-            <div class="popover-row"><span>命令搜索面板</span><span class="kbd-chip">⌘K</span></div>
+            <div class="popover-row"><span>悬浮快速检索</span><span class="kbd-chip">/</span></div>
+            <div class="popover-row"><span>命令搜索浮层</span><span class="kbd-chip">⌘K</span></div>
             <div class="popover-row"><span>新建自定义书签</span><span class="kbd-chip">N</span></div>
             <div class="popover-row"><span>切换分类视图</span><span class="kbd-chip">1–6</span></div>
             <button type="button" id="toggle-cursor-btn" class="popover-item" data-cursor-hover="true">
@@ -319,7 +329,7 @@
             <a class="social-circle" href="https://github.com" target="_blank" rel="noopener noreferrer" title="GitHub" aria-label="GitHub" data-cursor-hover="true">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
             </a>
-            <a class="social-circle" href="https://chat.qwen.ai" target="_blank" rel="noopener noreferrer" title="千问" aria-label="千问" data-cursor-hover="true">
+            <a class="social-circle" href="https://chat.deepseek.com" target="_blank" rel="noopener noreferrer" title="DeepSeek" aria-label="DeepSeek" data-cursor-hover="true">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z"/><path d="M19 3v4M21 5h-4"/></svg>
             </a>
             <a class="social-circle" href="https://dash.cloudflare.com" target="_blank" rel="noopener noreferrer" title="Cloudflare" aria-label="Cloudflare" data-cursor-hover="true">
@@ -416,11 +426,43 @@
     </div>
   </div>
 
+  <!-- Floating Quick Search Command Palette (Triggered by Top-Right 快速检索, /, or Cmd/Ctrl+K) -->
+  <div id="quick-search-modal" class="qs-backdrop" role="dialog" aria-modal="true" aria-label="悬浮快速检索">
+    <div class="qs-dialog">
+      <div class="qs-input-row">
+        <svg class="qs-search-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" />
+          <path d="m21 21-4.3-4.3" />
+        </svg>
+        <input
+          id="qs-input"
+          class="qs-input"
+          type="text"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="搜索书签、输入网址，或直接调用所选引擎..."
+          aria-label="悬浮快速检索输入框"
+        />
+        <button type="button" id="qs-clear" class="qs-clear" aria-label="清空输入" data-cursor-hover="true">清空</button>
+        <button type="button" id="qs-close" class="qs-esc-btn" title="关闭 (ESC)" aria-label="关闭快速检索" data-cursor-hover="true">ESC</button>
+      </div>
+
+      <div id="qs-engines" class="qs-engines" role="group" aria-label="切换检索引擎"></div>
+
+      <div id="qs-results" class="qs-results" role="listbox" aria-label="快速检索结果"></div>
+
+      <div class="qs-footer">
+        <span id="qs-hint">↑↓ 选择 · Enter 直达 · Tab 切引擎 · ESC 关闭</span>
+        <span class="qs-footer-badge">FLOATING SEARCH</span>
+      </div>
+    </div>
+  </div>
+
   <!-- Floating Toast Notification -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="/data.js?v=5"></script>
-  <script src="/eclipse.js?v=5"></script>
-  <script src="/app.js?v=4"></script>
+  <script src="/data.js?v=6"></script>
+  <script src="/eclipse.js?v=6"></script>
+  <script src="/app.js?v=6"></script>
 </body>
 </html>
