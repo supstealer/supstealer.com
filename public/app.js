@@ -771,7 +771,9 @@
       }
 
       htmlParts.push('<div class="qs-section-label">我的空间</div>');
-      window.SUP_DATA.mySpaces.forEach((sp) => {
+      window.SUP_DATA.mySpaces
+        .filter((sp) => Boolean(sp.url))
+        .forEach((sp) => {
         const idx = flat.length;
         const item = {
           type: "bm",
@@ -1046,14 +1048,138 @@
         <circle cx="48" cy="48" r="13.5" fill="#18191e" stroke="rgba(255,255,255,0.52)" stroke-width="1.3"/>
         <circle cx="48" cy="48" r="5" fill="#070709" stroke="rgba(255,255,255,0.38)" stroke-width="1.1"/>
       </svg>`,
+
+    // Reserved obsidian blueprint slot icons (Slots 7 & 8)
+    slot07: `
+      <svg viewBox="0 0 96 96" fill="none" aria-hidden="true">
+        <rect x="20" y="20" width="56" height="56" rx="14" stroke="rgba(255,255,255,0.22)" stroke-width="1.5" stroke-dasharray="4 4"/>
+        <path d="M48 36v24M36 48h24" stroke="rgba(255,255,255,0.38)" stroke-width="2" stroke-linecap="round"/>
+      </svg>`,
+
+    slot08: `
+      <svg viewBox="0 0 96 96" fill="none" aria-hidden="true">
+        <circle cx="48" cy="48" r="29" stroke="rgba(255,255,255,0.2)" stroke-width="1.5" stroke-dasharray="4 4"/>
+        <circle cx="48" cy="48" r="14" stroke="rgba(255,255,255,0.18)" stroke-width="1.2"/>
+        <circle cx="48" cy="48" r="3" fill="rgba(255,255,255,0.45)"/>
+      </svg>`,
   };
+
+  function renderBlogPreviewRows(posts, baseUrl) {
+    const list = (posts || []).slice(0, 3);
+    if (!list.length) {
+      return `
+        <a class="space-post-row" href="${escapeHtml(baseUrl)}/#/write" target="_blank" rel="noopener noreferrer" data-cursor-hover="true">
+          <div class="space-post-top">
+            <span class="space-post-title">暂无文章，点击发布第一篇 Markdown 博客 →</span>
+          </div>
+        </a>`;
+    }
+    const single = list.length === 1;
+    return list
+      .map(
+        (p) => `
+        <a class="space-post-row" href="${escapeHtml(baseUrl)}/#/post/${encodeURIComponent(p.slug)}" target="_blank" rel="noopener noreferrer"
+           data-space-name="博客 · ${escapeHtml(p.title)}" data-cursor-hover="true">
+          <div class="space-post-top">
+            <span class="space-post-title">${escapeHtml(p.title)}</span>
+            <span class="space-post-date">${escapeHtml(p.date || "")}</span>
+          </div>
+          ${p.summary ? `<p class="space-post-excerpt">${escapeHtml(p.summary)}</p>` : ""}
+          ${
+            single
+              ? `<div class="space-post-tags">
+                  ${p.pinned ? '<span class="space-post-chip space-post-pin">PINNED</span>' : ""}
+                  ${(p.tags || []).slice(0, 4).map((t) => `<span class="space-post-chip">#${escapeHtml(t)}</span>`).join("")}
+                </div>`
+              : ""
+          }
+        </a>`
+      )
+      .join("");
+  }
+
+  async function hydrateBlogSpacePreview(blogSpace) {
+    if (!blogSpace || !blogSpace.apiUrl) return;
+    const listEl = document.getElementById("space-blog-posts");
+    const countEl = document.getElementById("space-blog-count");
+    if (!listEl) return;
+    try {
+      const res = await fetch(blogSpace.apiUrl, { cache: "no-store" });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (Array.isArray(data.posts) && data.posts.length > 0) {
+        listEl.innerHTML = renderBlogPreviewRows(data.posts, blogSpace.url);
+        if (countEl) {
+          countEl.textContent = `共 ${data.total || data.posts.length} 篇文章 · Markdown 拓展语法`;
+        }
+      }
+    } catch {
+      // Keep built-in initial preview smoothly on network hiccup
+    }
+  }
 
   function renderMySpaces() {
     const grid = document.getElementById("spaces-grid");
     if (!grid) return;
+
+    let blogSpaceRef = null;
+
     grid.innerHTML = window.SUP_DATA.mySpaces
-      .map(
-        (sp, i) => `
+      .map((sp, i) => {
+        if (sp.type === "blog") {
+          blogSpaceRef = sp;
+          const initial = sp.initialPosts || [];
+          return `
+          <div class="space-card space-card--blog" data-blog-home="${escapeHtml(sp.url)}" data-cursor-hover="true" style="transition-delay:${i * 70}ms">
+            <div class="space-blog-head">
+              <div class="space-blog-brand">
+                <div class="space-blog-icon" aria-hidden="true">
+                  <svg viewBox="0 0 64 64" fill="none">
+                    <rect x="10" y="9" width="44" height="46" rx="8" fill="#151820" stroke="rgba(255,255,255,0.28)" stroke-width="2"/>
+                    <path d="M19 22h18M19 31h26M19 40h16" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/>
+                    <circle cx="44" cy="40" r="3.4" fill="#ffffff"/>
+                  </svg>
+                </div>
+                <div>
+                  <div class="space-tag">${escapeHtml(sp.tag)}</div>
+                  <div class="space-title"><span>${escapeHtml(sp.title)}</span></div>
+                </div>
+              </div>
+              <div class="space-blog-actions">
+                <a class="space-blog-btn" href="${escapeHtml(sp.url)}/#/write" target="_blank" rel="noopener noreferrer" data-space-name="个人博客 · 写文章" data-cursor-hover="true">+ 写文章</a>
+                <a class="space-blog-btn space-blog-btn--solid" href="${escapeHtml(sp.url)}" target="_blank" rel="noopener noreferrer" data-space-name="${escapeHtml(sp.title)}" data-cursor-hover="true">进入博客 ↗</a>
+              </div>
+            </div>
+
+            <div id="space-blog-posts" class="space-blog-list">
+              ${renderBlogPreviewRows(initial, sp.url)}
+            </div>
+
+            <div class="space-blog-foot">
+              <span>${escapeHtml(sp.host)}</span>
+              <span id="space-blog-count">共 ${initial.length} 篇文章 · Markdown 拓展语法</span>
+            </div>
+          </div>`;
+        }
+
+        if (sp.type === "placeholder") {
+          return `
+          <div class="space-card space-card--placeholder" style="transition-delay:${i * 70}ms" aria-label="${escapeHtml(sp.title)}">
+            <div class="space-art space-art--${escapeHtml(sp.theme)}">
+              <div class="space-emblem">${SPACE_EMBLEMS[sp.theme] || SPACE_EMBLEMS.slot07}</div>
+            </div>
+            <div class="space-body">
+              <div>
+                <div class="space-tag">${escapeHtml(sp.tag)}</div>
+                <div class="space-title"><span>${escapeHtml(sp.title)}</span></div>
+                <p class="space-desc">${escapeHtml(sp.desc)}</p>
+              </div>
+              <div class="space-host">${escapeHtml(sp.host)}</div>
+            </div>
+          </div>`;
+        }
+
+        return `
       <a class="space-card" href="${escapeHtml(sp.url)}" target="_blank" rel="noopener noreferrer"
          style="transition-delay:${i * 70}ms" data-space-name="${escapeHtml(sp.title)}" data-cursor-hover="true">
         <div class="space-art space-art--${escapeHtml(sp.theme)}">
@@ -1070,15 +1196,27 @@
           </div>
           <div class="space-host">${escapeHtml(sp.host)}</div>
         </div>
-      </a>`
-      )
+      </a>`;
+      })
       .join("");
 
     grid.addEventListener("click", (e) => {
-      const card = e.target.closest(".space-card");
-      if (!card) return;
-      recordVisit({ name: card.dataset.spaceName, url: card.getAttribute("href") });
+      const link = e.target.closest("a[data-space-name]");
+      if (link) {
+        recordVisit({ name: link.dataset.spaceName, url: link.getAttribute("href") });
+        return;
+      }
+      const blogCard = e.target.closest(".space-card--blog[data-blog-home]");
+      if (blogCard) {
+        const homeUrl = blogCard.dataset.blogHome;
+        recordVisit({ name: "个人博客", url: homeUrl });
+        window.open(homeUrl, "_blank", "noopener,noreferrer");
+      }
     });
+
+    if (blogSpaceRef) {
+      hydrateBlogSpacePreview(blogSpaceRef);
+    }
   }
 
   /* ------------------------------------------------------------------------

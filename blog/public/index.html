@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>博客 · supstealer</title>
+  <meta name="description" content="supstealer 个人 Markdown 博客 — 支持 GFM、Callout、LaTeX 数学公式、Mermaid 图表与云端实时发布。" />
+  <meta name="theme-color" content="#000000" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=1" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=M+PLUS+1:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css?v=1" />
+</head>
+<body>
+  <!-- Reading Progress Bar (visible in Article View) -->
+  <div id="read-progress" class="read-progress" aria-hidden="true"></div>
+
+  <!-- Fixed Translucent Obsidian Navbar -->
+  <header class="navbar">
+    <div class="navbar-inner">
+      <a class="brand" href="#/" aria-label="supstealer 博客首页">
+        <svg class="brand-mark" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <rect width="64" height="64" rx="16" fill="#0d0e12"/>
+          <rect x="1" y="1" width="62" height="62" rx="15" stroke="rgba(255,255,255,0.18)" stroke-width="1.5"/>
+          <rect x="14" y="13" width="36" height="38" rx="6" fill="#15171f" stroke="rgba(255,255,255,0.28)" stroke-width="1.5"/>
+          <path d="M21 23h16M21 30h22M21 37h14" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"/>
+          <circle cx="42" cy="37" r="3" fill="#ffffff"/>
+        </svg>
+        <span class="brand-name">supstealer</span>
+        <span class="brand-sep">/</span>
+        <span class="brand-sub">blog</span>
+      </a>
+
+      <div class="nav-search-wrap" id="nav-search-wrap">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" />
+          <path d="m21 21-4.3-4.3" />
+        </svg>
+        <input id="blog-search" type="text" autocomplete="off" spellcheck="false" placeholder="检索文章、标签..." aria-label="检索文章" />
+      </div>
+
+      <nav class="nav-actions" aria-label="博客导航">
+        <a class="nav-pill" href="#/" data-nav="list">文章</a>
+        <a class="nav-pill nav-pill--primary" href="#/write" data-nav="write">+ 写文章</a>
+        <a class="nav-pill" href="https://supstealer.com" title="返回 supstealer 主站">← 主站</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main SPA View Container -->
+  <main class="main-shell">
+    <!-- VIEW 1: Post Feed List -->
+    <section id="view-list" class="view-section">
+      <div class="blog-hero">
+        <div class="blog-hero-kicker">MARKDOWN · EXTENDED SYNTAX · EDGE BLOG</div>
+        <h1 class="blog-hero-title">个人博客</h1>
+        <p class="blog-hero-desc">以 Markdown 与拓展语法记录技术折腾、思考笔记与项目演进，文章实时同步至 <code>supstealer.com</code> 主站预览。</p>
+        <div class="blog-hero-stats">
+          <span id="stat-count" class="stat-pill">1 篇文章</span>
+          <span class="stat-pill">GFM · Callout · KaTeX · Mermaid</span>
+        </div>
+      </div>
+
+      <div id="tag-bar" class="tag-bar" role="tablist" aria-label="标签筛选"></div>
+
+      <div id="posts-list" class="posts-list"></div>
+    </section>
+
+    <!-- VIEW 2: Article Reader -->
+    <section id="view-post" class="view-section" hidden>
+      <div class="post-toolbar">
+        <a href="#/" class="ghost-btn">← 返回文章列表</a>
+        <div class="post-toolbar-actions">
+          <button type="button" id="btn-copy-link" class="ghost-btn">复制链接</button>
+          <button type="button" id="btn-export-post" class="ghost-btn">导出 .md</button>
+          <button type="button" id="btn-edit-post" class="ghost-btn ghost-btn--bright">编辑文章</button>
+        </div>
+      </div>
+
+      <div class="reader-grid">
+        <article class="article-col">
+          <header class="article-header">
+            <div class="article-meta" id="article-meta"></div>
+            <h1 class="article-title" id="article-title"></h1>
+            <p class="article-summary" id="article-summary"></p>
+            <div class="article-tags" id="article-tags"></div>
+          </header>
+
+          <div id="article-body" class="md-prose"></div>
+
+          <footer id="article-nav" class="article-nav"></footer>
+        </article>
+
+        <aside id="toc-aside" class="toc-aside" aria-label="文章目录">
+          <div class="toc-sticky">
+            <div class="toc-label">ON THIS PAGE</div>
+            <nav id="toc-list" class="toc-list"></nav>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- VIEW 3: Split-Pane Markdown + Extended Syntax Editor -->
+    <section id="view-editor" class="view-section" hidden>
+      <div class="editor-topbar">
+        <div class="editor-topbar-left">
+          <a href="#/" class="ghost-btn">← 返回</a>
+          <span id="editor-mode-badge" class="mode-badge">新建文章</span>
+        </div>
+        <div class="editor-topbar-right">
+          <div class="pane-switch" role="group" aria-label="编辑器视图切换">
+            <button type="button" class="pane-btn is-active" data-pane="split">双栏</button>
+            <button type="button" class="pane-btn" data-pane="edit">编辑</button>
+            <button type="button" class="pane-btn" data-pane="preview">预览</button>
+          </div>
+          <label class="ghost-btn" for="md-import-input">导入 .md</label>
+          <input type="file" id="md-import-input" accept=".md,.markdown,.txt" hidden />
+          <button type="button" id="btn-export-draft" class="ghost-btn">导出 .md</button>
+          <button type="button" id="btn-delete-post" class="ghost-btn ghost-btn--danger" hidden>删除</button>
+          <button type="button" id="btn-publish" class="nav-pill nav-pill--primary">发布到线上</button>
+        </div>
+      </div>
+
+      <div class="editor-meta-grid">
+        <div class="meta-field meta-field--wide">
+          <label for="ed-title">文章标题</label>
+          <input id="ed-title" type="text" placeholder="输入文章标题，例如：我的第二篇笔记" />
+        </div>
+        <div class="meta-field">
+          <label for="ed-slug">URL 别名 (Slug)</label>
+          <input id="ed-slug" type="text" placeholder="留空自动生成，如 my-second-post" />
+        </div>
+        <div class="meta-field">
+          <label for="ed-date">发布日期</label>
+          <input id="ed-date" type="date" />
+        </div>
+        <div class="meta-field meta-field--wide">
+          <label for="ed-summary">文章摘要（显示在主站预览卡片与列表页）</label>
+          <input id="ed-summary" type="text" placeholder="一两句话概括核心内容..." />
+        </div>
+        <div class="meta-field">
+          <label for="ed-tags">标签（逗号分隔）</label>
+          <input id="ed-tags" type="text" placeholder="技术, Markdown, 随笔" />
+        </div>
+        <div class="meta-field meta-field--check">
+          <label class="pin-check">
+            <input id="ed-pinned" type="checkbox" />
+            <span>置顶文章</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Extended Markdown Quick Insert Toolbar -->
+      <div id="md-toolbar" class="md-toolbar" role="toolbar" aria-label="Markdown 快捷插入">
+        <button type="button" data-insert="h2">H2</button>
+        <button type="button" data-insert="bold">加粗</button>
+        <button type="button" data-insert="mark">==高亮==</button>
+        <button type="button" data-insert="code">代码块</button>
+        <button type="button" data-insert="table">表格</button>
+        <button type="button" data-insert="task">任务清单</button>
+        <button type="button" data-insert="callout">Callout</button>
+        <button type="button" data-insert="math">数学公式 $$</button>
+        <button type="button" data-insert="mermaid">Mermaid 图</button>
+        <button type="button" data-insert="details">折叠块</button>
+        <button type="button" data-insert="footnote">脚注</button>
+      </div>
+
+      <div id="editor-workspace" class="editor-workspace" data-pane="split">
+        <div class="editor-pane">
+          <textarea
+            id="ed-markdown"
+            class="ed-textarea"
+            spellcheck="false"
+            placeholder="使用 Markdown 或拓展语法开始写作...&#10;&#10;支持：&#10;- GFM 表格与任务清单&#10;- > [!NOTE] / [!TIP] / [!WARNING] 提示框&#10;- 行内 $E=mc^2$ 与块级 $$...$$ 数学公式&#10;- ```mermaid 流程图&#10;- ::: details 折叠块&#10;- ==高亮==、^上标^、~下标~、[^1] 脚注"
+          ></textarea>
+        </div>
+        <div class="preview-pane">
+          <div class="preview-label">LIVE EXTENDED MARKDOWN PREVIEW</div>
+          <div id="ed-preview" class="md-prose"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="site-footer-inner">
+      <span>© 2026 supstealer · blog.supstealer.com</span>
+      <span>Cloudflare Workers + KV · Markdown & Extended Syntax</span>
+    </div>
+  </footer>
+
+  <!-- Auth Passphrase Modal (First-Time Setup or Publish Verification) -->
+  <div id="auth-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="auth-modal-title">博客发布鉴权</h3>
+        <button type="button" id="auth-close" class="modal-close" aria-label="关闭">✕</button>
+      </div>
+      <p id="auth-desc" class="modal-desc"></p>
+      <form id="auth-form">
+        <div class="modal-field">
+          <label for="auth-pass">发布密码</label>
+          <input id="auth-pass" type="password" required minlength="6" autocomplete="current-password" placeholder="至少 6 位字符" />
+        </div>
+        <div class="modal-field" id="auth-confirm-wrap" hidden>
+          <label for="auth-pass-confirm">确认发布密码</label>
+          <input id="auth-pass-confirm" type="password" minlength="6" autocomplete="new-password" placeholder="再次输入发布密码" />
+        </div>
+        <div class="modal-actions">
+          <button type="button" id="auth-cancel" class="ghost-btn">取消</button>
+          <button type="submit" id="auth-submit" class="nav-pill nav-pill--primary">验证并继续</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="/app.js?v=1"></script>
+</body>
+</html>

@@ -57,6 +57,29 @@ window.SUP_DATA = {
 
   mySpaces: [
     {
+      id: "space-blog",
+      type: "blog",
+      span: 2,
+      tag: "WORKER · BLOG · MARKDOWN",
+      title: "个人博客",
+      host: "blog.supstealer.com",
+      url: "https://blog.supstealer.com",
+      apiUrl: "https://blog.supstealer.com/api/posts?limit=3",
+      desc: "以 Markdown 与拓展语法记录技术实践、日常思考与项目演进",
+      theme: "blog",
+      initialPosts: [
+        {
+          slug: "hello-world",
+          title: "这是我的第一篇博客",
+          date: "2026-12-13",
+          summary: "欢迎来到 supstealer.com 的个人博客空间。本文简要介绍我与这座部署在 Cloudflare 边缘网络上的数字空间矩阵，并展示本博客对 Markdown 与拓展语法的完整支持。",
+          tags: ["随笔", "supstealer", "Markdown"],
+          pinned: true,
+          readingMinutes: 3,
+        },
+      ],
+    },
+    {
       id: "space-coin",
       tag: "WORKER · COIN",
       title: "coin",
@@ -64,6 +87,15 @@ window.SUP_DATA = {
       url: "https://coin.supstealer.com",
       desc: "币圈合约交易数据统计、多周期图表分析与每日 AI 复盘建议",
       theme: "coin",
+    },
+    {
+      id: "space-music",
+      tag: "WORKER · MUSIC",
+      title: "我的歌单",
+      host: "music.supstealer.com",
+      url: "https://music.supstealer.com",
+      desc: "3D 实体唱片收藏馆 — 17 张华语经典专辑、5 种排列视图与开盒高潮试听",
+      theme: "music",
     },
     {
       id: "space-jp",
@@ -84,13 +116,24 @@ window.SUP_DATA = {
       theme: "start",
     },
     {
-      id: "space-music",
-      tag: "WORKER · MUSIC",
-      title: "我的歌单",
-      host: "music.supstealer.com",
-      url: "https://music.supstealer.com",
-      desc: "3D 实体唱片收藏馆 — 17 张华语经典专辑、5 种排列视图与开盒高潮试听",
-      theme: "music",
+      id: "space-slot-07",
+      type: "placeholder",
+      tag: "SLOT · 07",
+      title: "虚位以待 07",
+      host: "coming soon",
+      url: null,
+      desc: "预留给下一个部署至 supstealer.com 边缘网络的新实验项目",
+      theme: "slot07",
+    },
+    {
+      id: "space-slot-08",
+      type: "placeholder",
+      tag: "SLOT · 08",
+      title: "虚位以待 08",
+      host: "coming soon",
+      url: null,
+      desc: "预留给未来自建工具或灵感空间的扩展槽位",
+      theme: "slot08",
     },
   ],
 
@@ -156,6 +199,7 @@ window.SUP_DATA = {
 
   // Crawled self-hosted real website favicons (fast, zero third-party failure)
   favicons: {
+    "blog.supstealer.com": "/favicons/blog.supstealer.com.svg?v=1",
     "coin.supstealer.com": "/favicons/coin.supstealer.com.svg",
     "jp.supstealer.com": "/favicons/jp.supstealer.com.svg?v=2",
     "start.supstealer.com": "/favicons/start.supstealer.com.svg",
@@ -215,6 +259,7 @@ window.SUP_DATA = {
 
   bookmarks: [
     // 我的服务
+    { id: "b-blog", name: "个人博客", desc: "Markdown 与拓展语法个人博客、长文阅读与云端写作发布", url: "https://blog.supstealer.com", cat: "mine", icon: "doc", tags: ["blog", "博客", "markdown", "文章", "我的"] },
     { id: "b-coin", name: "coin", desc: "加密合约交易统计、多周期图表分析与每日 AI 复盘", url: "https://coin.supstealer.com", cat: "mine", icon: "spark", tags: ["coin", "交易", "币安", "复盘", "我的"] },
     { id: "b-jp", name: "不背日语", desc: "不背日语标日渐进记忆与云端同步主站", url: "https://jp.supstealer.com", cat: "mine", icon: "globe", tags: ["jp", "日语", "不背日语", "bubei", "我的"] },
     { id: "b-start", name: "start", desc: "3D 赛博 HUD 动效个人起始页", url: "https://start.supstealer.com", cat: "mine", icon: "compass", tags: ["pages", "start", "起始页", "我的"] },
